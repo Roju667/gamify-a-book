@@ -11,6 +11,21 @@ content/<your-book>/
   ...
 ```
 
+## The quick way: the book-creator skill
+
+In Claude Code, in this repository, ask for it: "make a book from ~/books/networking.pdf,
+chapters 1-6". The `book-creator` skill (`.claude/skills/book-creator/SKILL.md`) extracts the text,
+finds the chapters, writes the questions, checks them and shows you the result before
+committing. It uses two tools you can also run yourself:
+
+```bash
+python tools/book_source.py extract book.pdf --out .book-work/my-book   # PDF, EPUB, HTML, text or URL
+python tools/book_source.py split .book-work/my-book                    # after writing chapters.json
+python tools/check_book.py my-book --sim                                # errors, quality warnings, balance
+```
+
+`.book-work/` holds the book's text and is git-ignored: commit only `content/<book>/`.
+
 ## book.json
 
 | Field | Meaning |

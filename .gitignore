@@ -5,3 +5,5 @@ __pycache__/
 .pytest_cache/
 # local save file
 *.db
+# extracted book text for the book-creator skill (copyrighted, never commit)
+.book-work/
