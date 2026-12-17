@@ -1,0 +1,14 @@
+{
+  "id": "my-book",
+  "title": "Full Title of the Book",
+  "skill": {"id": "networking", "name": "Computer Networking"},
+  "settings": {
+    "questions_per_chapter": 20,
+    "mastery": {"answers_per_question": 5, "window_per_question": 2, "accuracy": 0.8},
+    "enemies": {"difficulty": 1.0, "boss_every": 5}
+  },
+  "chapters": [
+    {"number": 1, "title": "First Chapter Title", "file": "ch01.json"},
+    {"number": 2, "title": "Second Chapter Title", "file": "ch02.json", "boss": true}
+  ]
+}

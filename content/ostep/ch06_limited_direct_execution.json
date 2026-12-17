@@ -1,0 +1,239 @@
+{
+  "questions": [
+    {
+      "key": "ch06-01",
+      "kind": "typed",
+      "prompt": "Running the program directly on the CPU, but under OS restrictions, is called limited direct ____.",
+      "answer": "execution",
+      "explanation": "Direct execution is fast; the 'limited' part keeps the OS in control.",
+      "source_ref": "OSTEP 6",
+      "accepted": [
+        "limited direct execution"
+      ]
+    },
+    {
+      "key": "ch06-02",
+      "kind": "typed",
+      "prompt": "In which processor mode does ordinary application code run, unable to do I/O directly?",
+      "answer": "user mode",
+      "explanation": "In user mode, privileged operations raise an exception.",
+      "source_ref": "OSTEP 6.1",
+      "accepted": [
+        "user"
+      ]
+    },
+    {
+      "key": "ch06-03",
+      "kind": "typed",
+      "prompt": "In which processor mode does the OS run, able to do anything?",
+      "answer": "kernel mode",
+      "explanation": "Kernel (privileged) mode allows I/O and every instruction.",
+      "source_ref": "OSTEP 6.1",
+      "accepted": [
+        "kernel",
+        "privileged mode",
+        "supervisor mode"
+      ]
+    },
+    {
+      "key": "ch06-04",
+      "kind": "mc",
+      "prompt": "To make a system call, a program executes a special instruction that jumps into the kernel and raises privilege. What is it?",
+      "choices": [
+        "trap",
+        "call",
+        "jmp",
+        "halt"
+      ],
+      "answer": "trap",
+      "explanation": "A trap switches to kernel mode and jumps to a handler the OS chose in advance.",
+      "source_ref": "OSTEP 6.1"
+    },
+    {
+      "key": "ch06-05",
+      "kind": "mc",
+      "prompt": "Which instruction does the OS use to go back to the user program after handling a system call?",
+      "choices": [
+        "return-from-trap",
+        "ret",
+        "iret-to-user",
+        "reboot"
+      ],
+      "answer": "return-from-trap",
+      "explanation": "Return-from-trap restores the user registers and drops back to user mode.",
+      "source_ref": "OSTEP 6.1"
+    },
+    {
+      "key": "ch06-06",
+      "kind": "typed",
+      "prompt": "At boot, the kernel tells the hardware where its handlers live by setting up the trap ____.",
+      "answer": "table",
+      "explanation": "The trap table lists the code to run on each trap, interrupt and exception.",
+      "source_ref": "OSTEP 6.1",
+      "accepted": [
+        "trap table"
+      ]
+    },
+    {
+      "key": "ch06-07",
+      "kind": "tf",
+      "prompt": "A user program chooses the kernel address to jump to when it makes a system call.",
+      "answer": "false",
+      "explanation": "It only provides a system-call number. Letting it pick an address would let it run arbitrary kernel code.",
+      "source_ref": "OSTEP 6.1"
+    },
+    {
+      "key": "ch06-08",
+      "kind": "mc",
+      "prompt": "How does a program say which system call it wants?",
+      "choices": [
+        "By placing a system-call number in a register or on the stack",
+        "By jumping to the handler's address",
+        "By naming the call in a string",
+        "By a separate trap instruction for each call"
+      ],
+      "answer": "By placing a system-call number in a register or on the stack",
+      "explanation": "The trap handler checks the number and runs the matching code: a layer of protection.",
+      "source_ref": "OSTEP 6.1"
+    },
+    {
+      "key": "ch06-09",
+      "kind": "mc",
+      "prompt": "On a trap, where does the hardware save the user program's registers?",
+      "choices": [
+        "On the process's kernel stack",
+        "On the user stack",
+        "In a file",
+        "Nowhere: they are lost"
+      ],
+      "answer": "On the process's kernel stack",
+      "explanation": "Each process has a kernel stack; return-from-trap pops the registers back off it.",
+      "source_ref": "OSTEP 6.1"
+    },
+    {
+      "key": "ch06-10",
+      "kind": "tf",
+      "prompt": "Installing the trap table is itself a privileged operation.",
+      "answer": "true",
+      "explanation": "Otherwise any program could install its own trap table and take over the machine.",
+      "source_ref": "OSTEP 6.1"
+    },
+    {
+      "key": "ch06-11",
+      "kind": "mc",
+      "prompt": "Under a cooperative approach, when does the OS get the CPU back?",
+      "choices": [
+        "Only when the process makes a system call, yields, or does something illegal",
+        "Every 10 ms",
+        "Whenever the disk is ready",
+        "Never"
+      ],
+      "answer": "Only when the process makes a system call, yields, or does something illegal",
+      "explanation": "Cooperative scheduling trusts processes to give up the CPU now and then.",
+      "source_ref": "OSTEP 6.2"
+    },
+    {
+      "key": "ch06-12",
+      "kind": "typed",
+      "prompt": "In a cooperative system, which system call does a well-behaved process use simply to hand the CPU back?",
+      "answer": "yield",
+      "explanation": "yield() does nothing except transfer control to the OS so it can run something else.",
+      "source_ref": "OSTEP 6.2",
+      "accepted": [
+        "yield()"
+      ]
+    },
+    {
+      "key": "ch06-13",
+      "kind": "mc",
+      "prompt": "In a purely cooperative system, a process stuck in an infinite loop can be stopped how?",
+      "choices": [
+        "Only by rebooting the machine",
+        "By a timer interrupt",
+        "By kill()",
+        "It stops by itself"
+      ],
+      "answer": "Only by rebooting the machine",
+      "explanation": "Without a timer, the OS never runs again if the process never traps.",
+      "source_ref": "OSTEP 6.2"
+    },
+    {
+      "key": "ch06-14",
+      "kind": "typed",
+      "prompt": "What hardware device lets the OS regain control even from a process that never gives it up?",
+      "answer": "timer interrupt",
+      "explanation": "A timer raises an interrupt every few milliseconds, running a handler the OS installed at boot.",
+      "source_ref": "OSTEP 6.2",
+      "accepted": [
+        "timer",
+        "timer interrupts"
+      ]
+    },
+    {
+      "key": "ch06-15",
+      "kind": "typed",
+      "prompt": "The part of the OS that decides whether to keep running the current process or switch to another is the ____.",
+      "answer": "scheduler",
+      "explanation": "The scheduler picks the policy; the context switch is the mechanism.",
+      "source_ref": "OSTEP 6.2"
+    },
+    {
+      "key": "ch06-16",
+      "kind": "mc",
+      "prompt": "During a context switch, the OS saves the old process's kernel registers into...",
+      "choices": [
+        "its process structure (e.g. struct proc)",
+        "the trap table",
+        "the user stack",
+        "a file on disk"
+      ],
+      "answer": "its process structure (e.g. struct proc)",
+      "explanation": "It then restores the next process's registers and switches to its kernel stack.",
+      "source_ref": "OSTEP 6.2"
+    },
+    {
+      "key": "ch06-17",
+      "kind": "tf",
+      "prompt": "A timer-driven context switch involves two kinds of register saves: one by the hardware on the interrupt, one by the OS in the switch routine.",
+      "answer": "true",
+      "explanation": "Hardware saves user registers to the kernel stack; the OS saves kernel registers into the process structure.",
+      "source_ref": "OSTEP 6.2"
+    },
+    {
+      "key": "ch06-18",
+      "kind": "mc",
+      "prompt": "What happens if a user-mode program tries to do I/O directly?",
+      "choices": [
+        "The processor raises an exception and the OS will likely kill it",
+        "The I/O happens slowly",
+        "The disk ignores it",
+        "The OS reboots"
+      ],
+      "answer": "The processor raises an exception and the OS will likely kill it",
+      "explanation": "Only kernel mode may issue I/O instructions.",
+      "source_ref": "OSTEP 6.1"
+    },
+    {
+      "key": "ch06-19",
+      "kind": "tf",
+      "prompt": "One simple way an OS copes with an interrupt arriving while it handles another is to disable interrupts during the handling.",
+      "answer": "true",
+      "explanation": "It must not disable them for too long, or other interrupts are lost.",
+      "source_ref": "OSTEP 6.2"
+    },
+    {
+      "key": "ch06-20",
+      "kind": "mc",
+      "prompt": "Why not just let every program run directly on the CPU with no restrictions?",
+      "choices": [
+        "The OS could lose control of the machine, and programs could do anything",
+        "It would be slower",
+        "Programs could not use the stack",
+        "The CPU would overheat"
+      ],
+      "answer": "The OS could lose control of the machine, and programs could do anything",
+      "explanation": "Direct execution needs limits: restricted operations, and a way to switch processes.",
+      "source_ref": "OSTEP 6"
+    }
+  ]
+}

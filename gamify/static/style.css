@@ -1,0 +1,92 @@
+:root {
+  --bg: #0f0f1b;
+  --panel: #1c1c33;
+  --edge: #565a75;
+  --text: #f0f0dc;
+  --dim: #9a9ab0;
+  --gold: #f8b800;
+  --good: #58d854;
+  --bad: #e45c10;
+  --blue: #3cbcfc;
+  font-family: "Courier New", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+main { display: flex; gap: 16px; padding: 16px; height: 100vh; }
+
+#arena { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-width: 0; }
+#arena canvas { image-rendering: pixelated; border: 4px solid var(--edge); }
+
+#panel {
+  flex: 0 0 380px; display: flex; flex-direction: column; gap: 12px;
+  background: var(--panel); border: 4px solid var(--edge); padding: 12px; overflow-y: auto;
+}
+.label { color: var(--dim); font-size: 12px; letter-spacing: 1px; }
+
+#hud { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; }
+#hud .tally { grid-column: 1 / -1; font-size: 13px; }
+#gold { color: var(--gold); font-weight: bold; }
+.xp { position: relative; height: 14px; background: #000; border: 2px solid var(--edge); }
+#xp-fill { height: 100%; width: 0; background: var(--blue); transition: width .3s; }
+#xp-text { position: absolute; inset: 0; font-size: 10px; text-align: center; line-height: 10px; }
+
+#quiz, #feedback, #offers, #buffs-box { border: 2px solid var(--edge); padding: 10px; background: #12122a; }
+#prompt { font-size: 17px; line-height: 1.35; margin: 6px 0 10px; }
+#choices { display: grid; gap: 6px; }
+button {
+  font: inherit; color: var(--text); background: #2a2a4a; border: 2px solid var(--edge);
+  padding: 8px 10px; text-align: left; cursor: pointer;
+}
+button:hover, button:focus-visible { border-color: var(--gold); outline: none; }
+button:disabled { opacity: .4; cursor: default; }
+button .key { color: var(--gold); margin-right: 8px; }
+#typed { display: flex; gap: 6px; }
+#typed-input {
+  flex: 1; font: inherit; font-size: 16px; color: var(--text); background: #000;
+  border: 2px solid var(--edge); padding: 8px;
+}
+#typed-input:focus { border-color: var(--gold); outline: none; }
+
+#feedback.good { border-color: var(--good); }
+#feedback.bad { border-color: var(--bad); }
+#feedback.good #verdict { color: var(--good); }
+#feedback.bad #verdict { color: var(--bad); }
+#explanation { margin: 6px 0 0; line-height: 1.35; }
+
+#offers { border-color: var(--gold); }
+#offers h2 { margin: 0 0 8px; font-size: 15px; color: var(--gold); }
+#offer-cards { display: grid; gap: 6px; }
+#offer-cards button b { display: block; color: var(--gold); }
+
+#buffs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; min-height: 22px; }
+.buff { font-size: 12px; padding: 2px 6px; border: 1px solid var(--edge); background: #2a2a4a; }
+
+#tabs { display: flex; gap: 6px; }
+#tabs button { flex: 1; text-align: center; }
+#tabs button.active { border-color: var(--gold); color: var(--gold); }
+#tab-quiz { display: flex; flex-direction: column; gap: 12px; }
+
+#tab-shop { display: flex; flex-direction: column; gap: 8px; }
+#tab-shop > p { margin: 0; }
+.item { border: 2px solid var(--edge); padding: 8px 10px; background: #12122a; display: grid;
+        grid-template-columns: 18px 1fr; gap: 2px 10px; align-items: center; }
+.swatch { width: 18px; height: 18px; border: 2px solid #000; grid-row: span 2; }
+.item .now { font-size: 13px; color: var(--dim); }
+.item button { grid-column: 1 / -1; margin-top: 6px; text-align: center; }
+.item .maxed { grid-column: 1 / -1; color: var(--gold); font-size: 13px; margin-top: 4px; }
+.cost { color: var(--gold); }
+
+#tab-map { display: flex; flex-direction: column; gap: 8px; }
+#tab-map > p { margin: 0; }
+.chapter { border: 2px solid var(--edge); padding: 8px 10px; background: #12122a; }
+.chapter.current { border-color: var(--gold); }
+.chapter.locked { opacity: .5; }
+.chapter b { display: block; }
+.chapter .enemy { color: var(--bad); font-size: 13px; }
+.chapter .req { font-size: 12px; color: var(--dim); margin-top: 4px; display: grid; gap: 3px; }
+.chapter .req .ok { color: var(--good); }
+.meter { height: 6px; background: #000; border: 1px solid var(--edge); }
+.meter div { height: 100%; background: var(--blue); }
+.chapter button { width: 100%; text-align: center; margin-top: 6px; }
+.mastered { color: var(--gold); font-size: 12px; }

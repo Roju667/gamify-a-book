@@ -1,0 +1,240 @@
+{
+  "questions": [
+    {
+      "key": "ch04-01",
+      "kind": "mc",
+      "prompt": "What is a process, in the OS sense?",
+      "choices": [
+        "A program stored on disk",
+        "A running program",
+        "A CPU core",
+        "A file descriptor"
+      ],
+      "answer": "A running program",
+      "explanation": "A program is lifeless bytes on disk; the OS turns it into a process by running it.",
+      "source_ref": "OSTEP 4"
+    },
+    {
+      "key": "ch04-02",
+      "kind": "typed",
+      "prompt": "Running one process, stopping it, and running another so each seems to own the CPU is called time ____.",
+      "answer": "sharing",
+      "accepted": [
+        "time sharing",
+        "time-sharing"
+      ],
+      "explanation": "Time sharing lets many processes share one CPU, at the cost of each running slower.",
+      "source_ref": "OSTEP 4"
+    },
+    {
+      "key": "ch04-03",
+      "kind": "tf",
+      "prompt": "Dividing disk space among files is an example of space sharing.",
+      "answer": "true",
+      "explanation": "Space sharing splits a resource in space (disk blocks, memory) instead of in time.",
+      "source_ref": "OSTEP 4"
+    },
+    {
+      "key": "ch04-04",
+      "kind": "mc",
+      "prompt": "A scheduling policy answers which question?",
+      "choices": [
+        "How do we switch between processes?",
+        "Which process should run now?",
+        "Where is the code stored?",
+        "How big is the stack?"
+      ],
+      "answer": "Which process should run now?",
+      "explanation": "Mechanisms are the low-level how (e.g. the context switch); policies are the decisions about what to do.",
+      "source_ref": "OSTEP 4"
+    },
+    {
+      "key": "ch04-05",
+      "kind": "typed",
+      "prompt": "The low-level mechanism that stops one process and resumes another is the context ____.",
+      "answer": "switch",
+      "accepted": [
+        "context switch"
+      ],
+      "explanation": "A context switch saves the registers of the stopped process and restores those of the next one.",
+      "source_ref": "OSTEP 4"
+    },
+    {
+      "key": "ch04-06",
+      "kind": "mc",
+      "prompt": "Which register tells which instruction of the process runs next?",
+      "choices": [
+        "Stack pointer",
+        "Frame pointer",
+        "Program counter",
+        "Accumulator"
+      ],
+      "answer": "Program counter",
+      "explanation": "The program counter (instruction pointer) is part of a process's machine state.",
+      "source_ref": "OSTEP 4.1"
+    },
+    {
+      "key": "ch04-07",
+      "kind": "typed",
+      "prompt": "The memory a process can address (its code, data, stack, heap) is its address ____.",
+      "answer": "space",
+      "accepted": [
+        "address space"
+      ],
+      "explanation": "The address space is the process's view of memory, a key part of its machine state.",
+      "source_ref": "OSTEP 4.1"
+    },
+    {
+      "key": "ch04-08",
+      "kind": "tf",
+      "prompt": "The list of files a process has open is part of its machine state.",
+      "answer": "true",
+      "explanation": "Machine state includes memory, registers, and I/O information such as open files.",
+      "source_ref": "OSTEP 4.1"
+    },
+    {
+      "key": "ch04-09",
+      "kind": "mc",
+      "prompt": "Which of these is NOT one of the basic process API operations OSTEP lists?",
+      "choices": [
+        "Create",
+        "Wait",
+        "Status",
+        "Defragment"
+      ],
+      "answer": "Defragment",
+      "explanation": "The basic API: create, destroy, wait, miscellaneous control (e.g. suspend/resume), and status.",
+      "source_ref": "OSTEP 4.2"
+    },
+    {
+      "key": "ch04-10",
+      "kind": "mc",
+      "prompt": "What is the first thing the OS does to turn a program into a process?",
+      "choices": [
+        "Jump to main()",
+        "Load its code and static data into memory",
+        "Open stdin, stdout and stderr",
+        "Allocate the heap"
+      ],
+      "answer": "Load its code and static data into memory",
+      "explanation": "Load code and static data, set up the stack and heap, set up I/O, then jump to main().",
+      "source_ref": "OSTEP 4.3"
+    },
+    {
+      "key": "ch04-11",
+      "kind": "tf",
+      "prompt": "Modern operating systems load a program's whole code into memory before it starts running.",
+      "answer": "false",
+      "explanation": "Modern OSes load lazily: pieces of code and data are brought in only when needed (paging and swapping).",
+      "source_ref": "OSTEP 4.3"
+    },
+    {
+      "key": "ch04-12",
+      "kind": "mc",
+      "prompt": "Where does the OS put main()'s arguments argc and argv?",
+      "choices": [
+        "On the heap",
+        "On the stack",
+        "In a CPU register only",
+        "In a file"
+      ],
+      "answer": "On the stack",
+      "explanation": "The OS allocates the run-time stack and fills in the parameters to main() there.",
+      "source_ref": "OSTEP 4.3"
+    },
+    {
+      "key": "ch04-13",
+      "kind": "typed",
+      "prompt": "Memory a program asks for explicitly with malloc() comes from the ____.",
+      "answer": "heap",
+      "explanation": "The heap holds dynamically allocated data; it grows as malloc() asks for more.",
+      "source_ref": "OSTEP 4.3"
+    },
+    {
+      "key": "ch04-14",
+      "kind": "mc",
+      "prompt": "On UNIX, how many file descriptors does every new process start with open?",
+      "choices": [
+        "0",
+        "1",
+        "3",
+        "8"
+      ],
+      "answer": "3",
+      "explanation": "Standard input, standard output and standard error.",
+      "source_ref": "OSTEP 4.3"
+    },
+    {
+      "key": "ch04-15",
+      "kind": "mc",
+      "prompt": "Which of these is NOT one of the three basic process states?",
+      "choices": [
+        "Running",
+        "Ready",
+        "Blocked",
+        "Compiling"
+      ],
+      "answer": "Compiling",
+      "explanation": "The three basic states are running, ready, and blocked.",
+      "source_ref": "OSTEP 4.4"
+    },
+    {
+      "key": "ch04-16",
+      "kind": "typed",
+      "prompt": "A running process starts a disk read. Which state does it move to?",
+      "answer": "blocked",
+      "accepted": [
+        "waiting"
+      ],
+      "explanation": "It waits for the I/O, so it is blocked and the CPU can run another process meanwhile.",
+      "source_ref": "OSTEP 4.4"
+    },
+    {
+      "key": "ch04-17",
+      "kind": "mc",
+      "prompt": "A process's I/O finishes. Where does it go?",
+      "choices": [
+        "Straight to running",
+        "To ready",
+        "To blocked",
+        "It exits"
+      ],
+      "answer": "To ready",
+      "explanation": "Blocked -> ready on I/O completion; the scheduler decides later when it runs again.",
+      "source_ref": "OSTEP 4.4"
+    },
+    {
+      "key": "ch04-18",
+      "kind": "tf",
+      "prompt": "Moving a process from running to ready is called descheduling it.",
+      "answer": "true",
+      "explanation": "Ready -> running is scheduled; running -> ready is descheduled.",
+      "source_ref": "OSTEP 4.4"
+    },
+    {
+      "key": "ch04-19",
+      "kind": "typed",
+      "prompt": "A process that has exited but not yet been cleaned up by its parent is in the ____ state.",
+      "answer": "zombie",
+      "accepted": [
+        "final"
+      ],
+      "explanation": "The zombie (final) state lets the parent call wait() to read the exit code before the OS frees it.",
+      "source_ref": "OSTEP 4.5"
+    },
+    {
+      "key": "ch04-20",
+      "kind": "mc",
+      "prompt": "The per-process structure the OS keeps (registers, state, memory info) is often called the:",
+      "choices": [
+        "Page table",
+        "Process control block",
+        "Interrupt vector",
+        "File allocation table"
+      ],
+      "answer": "Process control block",
+      "explanation": "The PCB (process descriptor) lives in the process list; xv6 calls it struct proc.",
+      "source_ref": "OSTEP 4.5"
+    }
+  ]
+}

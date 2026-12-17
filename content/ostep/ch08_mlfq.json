@@ -1,0 +1,249 @@
+{
+  "questions": [
+    {
+      "key": "ch08-01",
+      "kind": "mc",
+      "prompt": "MLFQ Rule 1: if Priority(A) > Priority(B)...",
+      "choices": [
+        "A runs and B doesn't",
+        "They run in round robin",
+        "B runs",
+        "Both run in parallel"
+      ],
+      "answer": "A runs and B doesn't",
+      "explanation": "Higher priority always wins.",
+      "source_ref": "OSTEP 8.1"
+    },
+    {
+      "key": "ch08-02",
+      "kind": "mc",
+      "prompt": "MLFQ Rule 2: if Priority(A) = Priority(B)...",
+      "choices": [
+        "A and B run in round robin",
+        "A runs",
+        "The older job runs",
+        "The shorter job runs"
+      ],
+      "answer": "A and B run in round robin",
+      "explanation": "Jobs at the same level share the CPU.",
+      "source_ref": "OSTEP 8.1"
+    },
+    {
+      "key": "ch08-03",
+      "kind": "mc",
+      "prompt": "MLFQ Rule 3: when a job enters the system, it is placed...",
+      "choices": [
+        "at the highest priority",
+        "at the lowest priority",
+        "at a random priority",
+        "in the middle"
+      ],
+      "answer": "at the highest priority",
+      "explanation": "MLFQ first assumes the job might be short and interactive.",
+      "source_ref": "OSTEP 8.2"
+    },
+    {
+      "key": "ch08-04",
+      "kind": "tf",
+      "prompt": "Under Rule 3, a long-running batch job first enters MLFQ at the lowest priority.",
+      "answer": "false",
+      "explanation": "Every job starts at the top; long ones sink as they use up their time.",
+      "source_ref": "OSTEP 8.2"
+    },
+    {
+      "key": "ch08-05",
+      "kind": "tf",
+      "prompt": "MLFQ needs to know each job's length in advance.",
+      "answer": "false",
+      "explanation": "It learns from how a job behaves, using the past to predict the future.",
+      "source_ref": "OSTEP 8"
+    },
+    {
+      "key": "ch08-06",
+      "kind": "mc",
+      "prompt": "How does MLFQ learn about a job?",
+      "choices": [
+        "By observing how it runs (its history)",
+        "By asking the user",
+        "From the program's file size",
+        "From the compiler"
+      ],
+      "answer": "By observing how it runs (its history)",
+      "explanation": "Jobs that hold the CPU drop in priority; ones that often give it up stay high.",
+      "source_ref": "OSTEP 8.1"
+    },
+    {
+      "key": "ch08-07",
+      "kind": "mc",
+      "prompt": "For short jobs, MLFQ approximates which scheduler?",
+      "choices": [
+        "SJF/STCF",
+        "FIFO",
+        "Lottery",
+        "Round robin only"
+      ],
+      "answer": "SJF/STCF",
+      "explanation": "A short job finishes in the top queues before sinking, much like shortest-job-first.",
+      "source_ref": "OSTEP 8.2"
+    },
+    {
+      "key": "ch08-08",
+      "kind": "mc",
+      "prompt": "A long CPU-bound job in MLFQ eventually...",
+      "choices": [
+        "sinks to the lowest-priority queue",
+        "stays at the top",
+        "is killed",
+        "moves to a separate CPU"
+      ],
+      "answer": "sinks to the lowest-priority queue",
+      "explanation": "Each time it uses up its time at a level, it moves down one.",
+      "source_ref": "OSTEP 8.2"
+    },
+    {
+      "key": "ch08-09",
+      "kind": "typed",
+      "prompt": "Many interactive jobs can keep long-running jobs from ever running. What is this problem called?",
+      "answer": "starvation",
+      "explanation": "Low-priority jobs get no CPU at all as long as higher ones keep it busy.",
+      "source_ref": "OSTEP 8.3",
+      "accepted": [
+        "starve",
+        "starving"
+      ]
+    },
+    {
+      "key": "ch08-10",
+      "kind": "typed",
+      "prompt": "Rule 5, moving every job back to the top queue after some period S, is called a priority ____.",
+      "answer": "boost",
+      "explanation": "The boost prevents starvation and helps jobs whose behaviour changes.",
+      "source_ref": "OSTEP 8.3",
+      "accepted": [
+        "priority boost"
+      ]
+    },
+    {
+      "key": "ch08-11",
+      "kind": "tf",
+      "prompt": "If S (the boost period) is set too high, long-running jobs can starve.",
+      "answer": "true",
+      "explanation": "Too high starves long jobs; too low hurts interactive jobs. Picking S is hard.",
+      "source_ref": "OSTEP 8.3"
+    },
+    {
+      "key": "ch08-12",
+      "kind": "mc",
+      "prompt": "How can a sneaky program game the old MLFQ rules?",
+      "choices": [
+        "Do an I/O just before its time slice ends",
+        "Run as root",
+        "Use more memory",
+        "Start many threads"
+      ],
+      "answer": "Do an I/O just before its time slice ends",
+      "explanation": "Giving up the CPU just in time kept its priority high under the old Rule 4b.",
+      "source_ref": "OSTEP 8.3"
+    },
+    {
+      "key": "ch08-13",
+      "kind": "mc",
+      "prompt": "What fixes the gaming problem?",
+      "choices": [
+        "Count a job's total time at a level; once its allotment is used, demote it",
+        "Ban I/O",
+        "Boost more often",
+        "Use smaller queues"
+      ],
+      "answer": "Count a job's total time at a level; once its allotment is used, demote it",
+      "explanation": "Better accounting: giving up the CPU early no longer resets the clock.",
+      "source_ref": "OSTEP 8.4"
+    },
+    {
+      "key": "ch08-14",
+      "kind": "mc",
+      "prompt": "High-priority queues in MLFQ usually get...",
+      "choices": [
+        "shorter time slices",
+        "longer time slices",
+        "no time slice",
+        "the same slice as every queue"
+      ],
+      "answer": "shorter time slices",
+      "explanation": "Interactive jobs switch quickly; low-priority CPU-bound jobs get longer slices.",
+      "source_ref": "OSTEP 8.5"
+    },
+    {
+      "key": "ch08-15",
+      "kind": "typed",
+      "prompt": "John Ousterhout called hard-to-set parameters like S voo-doo ____.",
+      "answer": "constants",
+      "explanation": "There's no obvious way to pick them; good values need experience.",
+      "source_ref": "OSTEP 8.5",
+      "accepted": [
+        "voo-doo constants",
+        "voodoo constants"
+      ]
+    },
+    {
+      "key": "ch08-16",
+      "kind": "typed",
+      "prompt": "Which UNIX command lets you advise the scheduler about a job's priority?",
+      "answer": "nice",
+      "explanation": "nice raises or lowers a job's priority a little.",
+      "source_ref": "OSTEP 8.5",
+      "accepted": [
+        "renice"
+      ]
+    },
+    {
+      "key": "ch08-17",
+      "kind": "mc",
+      "prompt": "How is the Solaris time-sharing (TS) class of MLFQ configured?",
+      "choices": [
+        "With a table that an administrator can change",
+        "With hard-coded constants",
+        "By machine learning",
+        "By the BIOS"
+      ],
+      "answer": "With a table that an administrator can change",
+      "explanation": "The table sets the number of queues, the slice per level and the boost period.",
+      "source_ref": "OSTEP 8.5"
+    },
+    {
+      "key": "ch08-18",
+      "kind": "mc",
+      "prompt": "Besides preventing starvation, the priority boost helps a job that...",
+      "choices": [
+        "becomes interactive after a CPU-bound phase",
+        "finishes early",
+        "uses little memory",
+        "does no I/O"
+      ],
+      "answer": "becomes interactive after a CPU-bound phase",
+      "explanation": "After a boost it is treated as a new job and can earn a high priority again.",
+      "source_ref": "OSTEP 8.3"
+    },
+    {
+      "key": "ch08-19",
+      "kind": "tf",
+      "prompt": "In the original MLFQ rules, a job that gave up the CPU before its slice ended kept the same priority.",
+      "answer": "true",
+      "explanation": "That was Rule 4b, which the gaming problem showed to be flawed.",
+      "source_ref": "OSTEP 8.2"
+    },
+    {
+      "key": "ch08-20",
+      "kind": "typed",
+      "prompt": "Who first described the multi-level feedback queue (in CTSS) and won a Turing Award for it? (surname)",
+      "answer": "Corbato",
+      "explanation": "Fernando Corbató's work on CTSS and Multics introduced MLFQ.",
+      "source_ref": "OSTEP 8",
+      "accepted": [
+        "corbató",
+        "fernando corbato",
+        "fernando corbató"
+      ]
+    }
+  ]
+}

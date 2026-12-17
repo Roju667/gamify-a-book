@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>gamify-a-book</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <section id="arena"></section>
+
+    <aside id="panel">
+      <header id="hud">
+        <div><span class="label">LV</span> <span id="level">1</span></div>
+        <div class="xp"><div id="xp-fill"></div><span id="xp-text">0 / 50</span></div>
+        <div><span class="label">GOLD</span> <span id="gold">0</span></div>
+        <div class="tally"><span class="label">KO</span> <span id="wins">0</span> <span class="label">DEATHS</span> <span id="deaths">0</span></div>
+      </header>
+
+      <nav id="tabs">
+        <button type="button" data-tab="quiz" class="active">Quiz</button>
+        <button type="button" data-tab="shop">Forge</button>
+        <button type="button" data-tab="map">Chapters</button>
+      </nav>
+
+      <div id="tab-map" hidden>
+        <p class="label">Master a chapter to unlock the next. You can go back to any open chapter.</p>
+        <div id="map"></div>
+      </div>
+
+      <div id="tab-shop" hidden>
+        <p class="label">Upgrades are permanent. The fight goes on while you shop.</p>
+        <div id="shop"></div>
+      </div>
+
+      <div id="tab-quiz">
+      <div id="offers" hidden>
+        <h2>Choose a blessing</h2>
+        <div id="offer-cards"></div>
+      </div>
+
+      <div id="quiz">
+        <div id="source" class="label"></div>
+        <p id="prompt"></p>
+        <div id="choices"></div>
+        <form id="typed" hidden>
+          <input id="typed-input" autocomplete="off" spellcheck="false" placeholder="type your answer">
+          <button type="submit">Cast</button>
+        </form>
+      </div>
+
+      <div id="feedback" hidden>
+        <strong id="verdict"></strong>
+        <p id="explanation"></p>
+      </div>
+
+      <div id="buffs-box">
+        <span class="label">ACTIVE BUFFS</span>
+        <div id="buffs"></div>
+      </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/vendor/phaser-4.3.0.min.js"></script>
+  <script src="/static/pixelfont.js"></script>
+  <script src="/static/sprites.js"></script>
+  <script src="/static/background.js"></script>
+  <script src="/static/api.js"></script>
+  <script src="/static/arena.js"></script>
+  <script src="/static/panel.js"></script>
+  <script src="/static/main.js"></script>
+</body>
+</html>
