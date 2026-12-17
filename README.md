@@ -41,7 +41,12 @@ textures from them. `python tools/preview_sprites.py` renders them to a PNG shee
 San Francisco backdrop is drawn in code in `gamify/static/background.js`.
 
 Tuning: change a book's settings or `gamify/rules.py`, then `python tools/balance_sim.py` to see
-how many correct answers each enemy takes.
+how many correct answers each enemy takes. The rules of a swing, a burst and a summon are in
+`gamify/static/fight.js` (the game) and its twin `gamify/fight.py` (the simulator); change both,
+and `tests/test_fight_parity.py` checks they agree.
+
+Saves: `gamify/db.py` holds the schema and numbered migrations. To change it, edit `SCHEMA` and
+append a migration that brings an old save to the same shape.
 
 ## Test
 
@@ -52,7 +57,8 @@ pytest
 ## Content
 
 Each book is a folder in `content/`: a `book.json` manifest (title, skill, settings, chapter list)
-and one question file per chapter, loaded into SQLite at startup. Enemies are generated for each
+and one question file per chapter, loaded into SQLite at startup (what you delete from the files is
+deleted from the save too). Enemies are generated for each
 chapter and scale to the book's shape. To add a book, copy `content/_template/` and follow
 [docs/ADDING_A_BOOK.md](docs/ADDING_A_BOOK.md), or ask Claude Code to use the `book-creator`
 skill to build one from a PDF, EPUB or web page. Check any book with

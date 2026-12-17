@@ -3,6 +3,8 @@
 import sqlite3
 from pathlib import Path
 
+from gamify import rules
+
 DEFAULT_DB_PATH = Path("gamify.db")
 
 SCHEMA = """
@@ -39,7 +41,7 @@ CREATE TABLE IF NOT EXISTS question (
     id           INTEGER PRIMARY KEY,
     key          TEXT NOT NULL UNIQUE,  -- stable id from the content file, e.g. 'ch04-01'
     chapter_id   INTEGER NOT NULL REFERENCES chapter(id),
-    kind         TEXT NOT NULL CHECK (kind IN ('mc', 'tf', 'typed')),
+    kind         TEXT NOT NULL,      -- 'mc', 'tf', 'typed' (content.KINDS checks it)
     prompt       TEXT NOT NULL,
     choices      TEXT,               -- JSON list, only for 'mc'
     answer       TEXT NOT NULL,      -- canonical answer
@@ -54,7 +56,7 @@ CREATE TABLE IF NOT EXISTS player (
     xp      INTEGER NOT NULL DEFAULT 0,
     gold    INTEGER NOT NULL DEFAULT 0,
     max_bp  INTEGER NOT NULL DEFAULT 20,          -- Brain Power: the knight's one health bar
-    atk     INTEGER NOT NULL DEFAULT 1
+    atk     INTEGER NOT NULL DEFAULT 1            -- (a new save starts at rules.START_*)
 );
 
 CREATE TABLE IF NOT EXISTS answer_log (
@@ -69,7 +71,7 @@ CREATE TABLE IF NOT EXISTS answer_log (
 CREATE TABLE IF NOT EXISTS question_progress (
     question_id  INTEGER PRIMARY KEY REFERENCES question(id),
     streak       INTEGER NOT NULL DEFAULT 0,  -- correct answers in a row
-    due_turn     INTEGER NOT NULL            -- answer_log count at which it may come back
+    due_turn     INTEGER NOT NULL            -- the book's answer count at which it may come back
 );
 
 -- The fight in progress, so a reload or a closed tab loses nothing. One row: single player.
@@ -99,21 +101,57 @@ CREATE TABLE IF NOT EXISTS gear (
     tier  INTEGER NOT NULL DEFAULT 0
 );
 
-INSERT OR IGNORE INTO player (id) VALUES (1);
 INSERT OR IGNORE INTO gear (slot) VALUES ('sword'), ('helm'), ('armor'), ('shield');
 """
 
+# Created after migrations, since an old save may lack the columns they cover.
+INDEXES = """
+CREATE UNIQUE INDEX IF NOT EXISTS chapter_book_number ON chapter (book_id, number);
+CREATE INDEX IF NOT EXISTS question_chapter ON question (chapter_id);
+CREATE INDEX IF NOT EXISTS answer_log_question ON answer_log (question_id, correct);
+"""
 
-# Columns added after a table first shipped: (table, column, definition). init_db adds any that an
-# older save file lacks, so saves keep working across updates.
-ADDED_COLUMNS = [
-    ("battle", "enemy_correct", "INTEGER NOT NULL DEFAULT 0"),
-    ("chapter", "book_id", "TEXT REFERENCES book(id)"),
-    ("chapter", "position", "INTEGER NOT NULL DEFAULT 0"),
-    ("battle", "minion", "TEXT"),
-    ("battle", "minion_hp", "INTEGER NOT NULL DEFAULT 0"),
-    ("battle", "summons_done", "INTEGER NOT NULL DEFAULT 0"),
-]
+
+def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def _v1_added_columns(conn: sqlite3.Connection) -> None:
+    """Saves from before versioning: add the columns that came after their tables first shipped."""
+    for table, column, definition in [
+        ("battle", "enemy_correct", "INTEGER NOT NULL DEFAULT 0"),
+        ("chapter", "book_id", "TEXT REFERENCES book(id)"),
+        ("chapter", "position", "INTEGER NOT NULL DEFAULT 0"),
+        ("battle", "minion", "TEXT"),
+        ("battle", "minion_hp", "INTEGER NOT NULL DEFAULT 0"),
+        ("battle", "summons_done", "INTEGER NOT NULL DEFAULT 0"),
+    ]:
+        if column not in _columns(conn, table):
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+
+
+def _v2_question_kind_unchecked(conn: sqlite3.Connection) -> None:
+    """Drop the CHECK on question.kind, so a new kind of question needs no table rebuild.
+    SQLite can't alter a CHECK: build the new table, copy, drop the old one, rename."""
+    sql = conn.execute("SELECT sql FROM sqlite_master WHERE name = 'question'").fetchone()[0]
+    if "CHECK" not in sql:
+        return
+    conn.execute(_table_sql("question").replace("IF NOT EXISTS question (", "question_new ("))
+    cols = ", ".join(sorted(_columns(conn, "question_new") & _columns(conn, "question")))
+    conn.execute(f"INSERT INTO question_new ({cols}) SELECT {cols} FROM question")
+    conn.execute("DROP TABLE question")
+    conn.execute("ALTER TABLE question_new RENAME TO question")
+
+
+def _table_sql(table: str) -> str:
+    start = SCHEMA.index(f"CREATE TABLE IF NOT EXISTS {table} (")
+    return SCHEMA[start:SCHEMA.index(");", start) + 1]
+
+
+# MIGRATIONS[i] upgrades a save at schema version i (PRAGMA user_version) to i + 1. SCHEMA is the
+# latest shape: a new save gets it whole and skips every migration. To change the schema, edit
+# SCHEMA and append a migration that brings an old save to the same shape.
+MIGRATIONS = [_v1_added_columns, _v2_question_kind_unchecked]
 
 
 def connect(path: Path | str = DEFAULT_DB_PATH) -> sqlite3.Connection:
@@ -123,11 +161,27 @@ def connect(path: Path | str = DEFAULT_DB_PATH) -> sqlite3.Connection:
     return conn
 
 
+def schema_version(conn: sqlite3.Connection) -> int:
+    return conn.execute("PRAGMA user_version").fetchone()[0]
+
+
 def init_db(conn: sqlite3.Connection) -> None:
-    conn.executescript(SCHEMA)
-    for table, column, definition in ADDED_COLUMNS:
-        existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
-        if column not in existing:
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
-    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS chapter_book_number ON chapter (book_id, number)")
+    fresh = conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'").fetchone()[0] == 0
+    version = len(MIGRATIONS) if fresh else schema_version(conn)
+    if version > len(MIGRATIONS):
+        raise RuntimeError(f"this save is schema v{version}, newer than this code (v{len(MIGRATIONS)})")
     conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF")  # a table rebuild drops a table others reference
+    try:
+        conn.executescript(SCHEMA)  # tables a save lacks, and the starting gear
+        conn.execute("INSERT OR IGNORE INTO player (id, max_bp, atk) VALUES (1, ?, ?)",
+                     (rules.START_MAX_BP, rules.START_ATK))
+        with conn:
+            for migrate in MIGRATIONS[version:]:
+                migrate(conn)
+            conn.execute(f"PRAGMA user_version = {len(MIGRATIONS)}")
+        conn.executescript(INDEXES)
+        if conn.execute("PRAGMA foreign_key_check").fetchone():
+            raise RuntimeError("the save's foreign keys are broken after migrating")
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")

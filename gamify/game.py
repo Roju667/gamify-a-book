@@ -10,8 +10,13 @@ from gamify import rules
 from gamify.answers import is_correct
 
 
-def current_turn(conn: sqlite3.Connection) -> int:
-    return conn.execute("SELECT COUNT(*) FROM answer_log").fetchone()[0]
+def current_turn(conn: sqlite3.Connection, chapter_id: int) -> int:
+    """Answers given so far in this chapter's book: the clock for spaced repetition, so studying
+    one book doesn't bring another book's questions due."""
+    return conn.execute(
+        """SELECT COUNT(*) FROM answer_log a JOIN question q ON q.id = a.question_id
+           JOIN chapter c ON c.id = q.chapter_id
+           WHERE c.book_id IS (SELECT book_id FROM chapter WHERE id = ?)""", (chapter_id,)).fetchone()[0]
 
 
 def last_question_id(conn: sqlite3.Connection) -> int | None:
@@ -51,7 +56,7 @@ def next_question(conn: sqlite3.Connection, chapter_id: int, rng: random.Random 
     last = last_question_id(conn)
     if len(rows) > 1:
         rows = [r for r in rows if r["id"] != last]
-    now = current_turn(conn)
+    now = current_turn(conn, chapter_id)
 
     def rank(r: sqlite3.Row) -> tuple:
         if r["due_turn"] is None:
@@ -144,7 +149,7 @@ def answer(conn: sqlite3.Connection, question_id: int, given: str, rng: random.R
     q = conn.execute("SELECT * FROM question WHERE id = ?", (question_id,)).fetchone()
     correct = is_correct(dict(q), given)
     with conn:
-        turn = current_turn(conn)
+        turn = current_turn(conn, q["chapter_id"])
         conn.execute(
             "INSERT INTO answer_log (question_id, given, correct) VALUES (?, ?, ?)",
             (question_id, given, int(correct)),

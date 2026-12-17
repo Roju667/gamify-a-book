@@ -10,6 +10,10 @@ from gamify import rules
 
 ROMAN = ["", " Mk II", " Mk III", " Mk IV", " Mk V", " Mk VI", " Mk VII", " Mk VIII"]
 
+# Roughly one kill per this many correct answers while mastering a chapter (checked with
+# tools/balance_sim.py); it estimates the gold enemies drop.
+CORRECT_PER_KILL = 9
+
 
 def level_for(xp: float) -> int:
     level = 1
@@ -36,8 +40,8 @@ def buy_gear(gold: float) -> dict[str, int]:
 def knight(level: int, gear: dict[str, int]) -> dict:
     return {
         "level": level,
-        "atk": 1 + (level - 1) * rules.LEVEL_UP_ATK + int(rules.gear_bonus("sword", gear["sword"])),
-        "max_bp": 20 + (level - 1) * rules.LEVEL_UP_MAX_BP + int(rules.gear_bonus("helm", gear["helm"])),
+        "atk": rules.START_ATK + (level - 1) * rules.LEVEL_UP_ATK + int(rules.gear_bonus("sword", gear["sword"])),
+        "max_bp": rules.START_MAX_BP + (level - 1) * rules.LEVEL_UP_MAX_BP + int(rules.gear_bonus("helm", gear["helm"])),
         "armor": rules.gear_bonus("armor", gear["armor"]),
         "block_chance": rules.gear_bonus("shield", gear["shield"]),
         "gear": gear,
@@ -86,7 +90,7 @@ def plan(book_id: str, chapters: list[dict], settings: dict) -> list[dict]:
         per_q = [rules.REWARDS[q["kind"]] for q in ch["questions"]]
         xp += correct * sum(r["xp"] for r in per_q) / len(per_q)
         gold += correct * sum(r["gold"] for r in per_q) / len(per_q)
-        gold += correct / 9 * spec["gold"]  # roughly one kill per ~9 correct answers
+        gold += correct / CORRECT_PER_KILL * spec["gold"]
     return specs
 
 

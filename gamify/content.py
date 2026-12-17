@@ -7,7 +7,8 @@ A book is a folder under content/ with a manifest and one question file per chap
 
 See docs/ADDING_A_BOOK.md and content/_template/. Seeding is idempotent: questions are matched
 on "<book>/<key>", so editing a file and restarting updates questions in place and keeps your
-answer history.
+answer history. The database mirrors the files: a question, chapter or book that is gone from
+content/ is deleted with its history.
 """
 
 import json
@@ -39,9 +40,13 @@ def validate_question(q: dict) -> None:
         raise ContentError(f"{where}: tf answer must be 'true' or 'false'")
 
 
+def _manifest(book_dir: Path) -> dict:
+    return json.loads((book_dir / "book.json").read_text(encoding="utf-8"))
+
+
 def load_book(book_dir: Path) -> dict:
     """Read and validate a book folder. Returns the manifest with each chapter's questions."""
-    manifest = json.loads((book_dir / "book.json").read_text(encoding="utf-8"))
+    manifest = _manifest(book_dir)
     book_id = manifest.get("id") or book_dir.name
     for field in ("title", "skill", "chapters"):
         if not manifest.get(field):
@@ -129,7 +134,34 @@ def seed_book(conn: sqlite3.Connection, book_dir: Path) -> int:
                         q["explanation"], q.get("source_ref"),
                     ),
                 )
+        _prune_book(conn, book_id, {f"{book_id}/{q['key']}" for ch in book["chapters"] for q in ch["questions"]},
+                    {ch["number"] for ch in book["chapters"]})
     return sum(len(ch["questions"]) for ch in book["chapters"])
+
+
+def _remove_questions(conn: sqlite3.Connection, ids: list[int]) -> None:
+    for qid in ids:
+        conn.execute("UPDATE battle SET question_id = NULL WHERE question_id = ?", (qid,))  # a new one is picked
+        conn.execute("DELETE FROM question_progress WHERE question_id = ?", (qid,))
+        conn.execute("DELETE FROM answer_log WHERE question_id = ?", (qid,))
+        conn.execute("DELETE FROM question WHERE id = ?", (qid,))
+
+
+def _remove_chapters(conn: sqlite3.Connection, ids: list[int]) -> None:
+    for cid in ids:
+        _remove_questions(conn, [r[0] for r in conn.execute("SELECT id FROM question WHERE chapter_id = ?", (cid,))])
+        conn.execute("DELETE FROM battle WHERE chapter_id = ?", (cid,))  # the fight restarts in the first chapter
+        conn.execute("DELETE FROM enemy WHERE chapter_id = ?", (cid,))
+        conn.execute("DELETE FROM chapter WHERE id = ?", (cid,))
+
+
+def _prune_book(conn: sqlite3.Connection, book_id: str, keys: set[str], numbers: set[int]) -> None:
+    """Delete this book's chapters and questions that its files no longer list."""
+    rows = conn.execute("SELECT id, number FROM chapter WHERE book_id = ?", (book_id,)).fetchall()
+    _remove_chapters(conn, [r["id"] for r in rows if r["number"] not in numbers])
+    rows = conn.execute(
+        "SELECT q.id, q.key FROM question q JOIN chapter c ON c.id = q.chapter_id WHERE c.book_id = ?", (book_id,))
+    _remove_questions(conn, [r["id"] for r in rows if r["key"] not in keys])
 
 
 def book_dirs(root: Path) -> list[Path]:
@@ -138,4 +170,13 @@ def book_dirs(root: Path) -> list[Path]:
 
 
 def seed_dir(conn: sqlite3.Connection, root: Path) -> int:
-    return sum(seed_book(conn, d) for d in book_dirs(root))
+    """Load every book under root, and delete books whose folder is gone."""
+    dirs = book_dirs(root)
+    total = sum(seed_book(conn, d) for d in dirs)
+    ids = {_manifest(d).get("id") or d.name for d in dirs}
+    with conn:
+        for (book_id,) in conn.execute("SELECT id FROM book").fetchall():
+            if book_id not in ids:
+                _remove_chapters(conn, [r[0] for r in conn.execute("SELECT id FROM chapter WHERE book_id = ?", (book_id,))])
+                conn.execute("DELETE FROM book WHERE id = ?", (book_id,))
+    return total

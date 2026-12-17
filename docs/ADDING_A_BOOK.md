@@ -89,6 +89,10 @@ an `answer` and an `explanation`; `source_ref` (a section) is optional but helps
 Keep keys stable: your progress per question is tied to them. Editing a question's text keeps
 its history; changing its key starts it fresh.
 
+The save mirrors `content/` at every start: a question, chapter or whole book that is gone from
+the files is deleted from the save, with its answer history. Renaming a book's folder (or its
+`id`) counts as removing it and adding a new one.
+
 ## Drafting a chapter with an AI assistant
 
 Paste the chapter text (or your notes) after this prompt, then review every question before

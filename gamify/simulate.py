@@ -1,11 +1,14 @@
 """Fast fight simulation, used to check enemy scaling (tests, tools/balance_sim.py).
 
-Mirrors the browser's fight loop: the knight and enemy auto-attack, the player answers one
-question every `answer_every_s` seconds with a given accuracy and picks sensible buff cards.
+The rules of each swing, burst and summon come from gamify/fight.py, the twin of the browser's
+fight.js. This loop is the browser's arena without the animation: the knight and enemy
+auto-attack, and the player answers one question every `answer_every_s` seconds with a given
+accuracy and picks sensible buff cards.
 """
 
 import random
 
+from gamify import fight as fight_rules
 from gamify import rules
 
 
@@ -28,28 +31,24 @@ def fight(enemy: dict, player: dict, accuracy: float, rng: random.Random,
 
     def burst(attacker):
         nonlocal bp, block
-        if block:
-            block -= 1
-        elif rng.random() >= s["block_chance"]:
-            ones = sum(rng.random() < attacker["one_chance"] for _ in range(attacker["bits_per_attack"]))
-            bp -= ones * attacker["bit_damage"] * (1 - s["armor"])
+        out = fight_rules.burst(attacker, s, block, rng.random)
+        block = out["block_left"]
+        if not out["blocked"]:
+            bp -= sum(out["ones"]) * out["damage_per_one"]
 
     while t < time_limit_s:
         if t >= next_knight:
-            dmg = s["atk"] * (2 if rng.random() < s["crit"] else 1)
+            dmg = fight_rules.swing(s, rng.random)["dmg"]
             if minion:  # the minion shields the boss
                 minion_hp -= dmg
                 if minion_hp <= 0:
                     minion = None
             else:
-                hp -= dmg
-                if since_spawn < enemy["answers_to_kill"]:
-                    hp = max(hp, 1)
+                hp = fight_rules.hit(hp, dmg, since_spawn < enemy["answers_to_kill"])
             next_knight = t + s["attack_every_s"]
         if hp <= 0:
             return t, correct
-        if summons and not minion and summons_done < len(summons["at"]) \
-                and hp <= summons["at"][summons_done] * enemy["max_hp"]:
+        if fight_rules.summon_due(enemy, hp, summons_done, minion is not None):
             minion = rng.choice(summons["minions"])
             minion_hp, summons_done, next_minion = minion["max_hp"], summons_done + 1, t + 0.5
         if t >= next_enemy:

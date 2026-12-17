@@ -92,8 +92,9 @@ def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
 
 
 def snapshot(conn: sqlite3.Connection, knight_bp: int, enemy_hp: int, block_left: int,
-             minion_hp: int | None = None) -> dict:
-    """Save the browser's view of the fight. Values are clamped to legal ranges."""
+             minion_hp: int | None = None) -> None:
+    """Save the browser's view of the fight. Values are clamped to legal ranges. Sent every few
+    seconds, so it returns nothing: building the full state each time is the costly part."""
     row = _ensure(conn, random)
     if row["minion"] and minion_hp is not None:
         with conn:
@@ -107,7 +108,6 @@ def snapshot(conn: sqlite3.Connection, knight_bp: int, enemy_hp: int, block_left
             enemy_hp=max(1, min(enemy_hp, max_hp)),    # 0 HP is a win, reported separately
             block_left=max(0, min(block_left, row["block_left"])),  # shields only get used up
         )
-    return state(conn)
 
 
 def _die(conn: sqlite3.Connection) -> None:

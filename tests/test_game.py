@@ -101,3 +101,17 @@ def test_choices_are_shuffled_stably_and_reshuffled_when_asked_again(conn):
     again = [game.public_question(conn, r)["choices"] for r in rows]
     assert again != first
     assert all(sorted(a) == sorted(b) for a, b in zip(again, first))
+
+
+def test_repetition_turns_count_per_book(tmp_path):
+    from conftest import make_book, tf_questions
+    c = db.connect(tmp_path / "two.db")
+    db.init_db(c)
+    content.seed_book(c, make_book(tmp_path, [(1, tf_questions("a", 2))], book_id="one"))
+    content.seed_book(c, make_book(tmp_path, [(1, tf_questions("a", 2))], book_id="two", skill="other"))
+    one, two = [r[0] for r in c.execute("SELECT id FROM chapter ORDER BY book_id")]
+    q = c.execute("SELECT id FROM question WHERE chapter_id = ?", (two,)).fetchone()[0]
+    for _ in range(3):
+        game.answer(c, q, "true")
+    assert game.current_turn(c, two) == 3
+    assert game.current_turn(c, one) == 0
