@@ -1,0 +1,240 @@
+{
+  "skill": {
+    "id": "os",
+    "name": "Operating Systems"
+  },
+  "chapter": {
+    "number": 5,
+    "title": "Interlude: Process API",
+    "enemy": "cpu_core"
+  },
+  "questions": [
+    {
+      "key": "ch05-01",
+      "kind": "mc",
+      "prompt": "What does fork() return in the newly created child process?",
+      "choices": [
+        "0",
+        "The child's PID",
+        "The parent's PID",
+        "-1"
+      ],
+      "answer": "0",
+      "explanation": "The child sees 0; the parent gets the child's PID. That is how each knows which one it is.",
+      "source_ref": "OSTEP 5.1"
+    },
+    {
+      "key": "ch05-02",
+      "kind": "mc",
+      "prompt": "What does fork() return in the parent?",
+      "choices": [
+        "0",
+        "The child's PID",
+        "The parent's own PID",
+        "Nothing"
+      ],
+      "answer": "The child's PID",
+      "explanation": "The parent learns the new child's process ID; a negative value means fork failed.",
+      "source_ref": "OSTEP 5.1"
+    },
+    {
+      "key": "ch05-03",
+      "kind": "tf",
+      "prompt": "After fork(), the child starts running from the beginning of main().",
+      "answer": "false",
+      "explanation": "The child resumes right after the fork() call, as if it had called fork() itself.",
+      "source_ref": "OSTEP 5.1"
+    },
+    {
+      "key": "ch05-04",
+      "kind": "tf",
+      "prompt": "The child created by fork() has the same PID as its parent.",
+      "answer": "false",
+      "explanation": "The child is a new process with its own PID, but an (almost) exact copy of the parent's memory and registers.",
+      "source_ref": "OSTEP 5.1"
+    },
+    {
+      "key": "ch05-05",
+      "kind": "tf",
+      "prompt": "Without wait(), whether the parent or the child prints first after fork() is not deterministic.",
+      "answer": "true",
+      "explanation": "The CPU scheduler decides which runs first, and you cannot assume an order.",
+      "source_ref": "OSTEP 5.1"
+    },
+    {
+      "key": "ch05-06",
+      "kind": "typed",
+      "prompt": "Which system call does a parent use to pause until its child finishes?",
+      "answer": "wait",
+      "explanation": "wait() returns when a child exits (waitpid() waits for a specific one), making the output order deterministic.",
+      "source_ref": "OSTEP 5.2",
+      "accepted": [
+        "waitpid",
+        "wait()"
+      ]
+    },
+    {
+      "key": "ch05-07",
+      "kind": "typed",
+      "prompt": "Which family of system calls replaces the current program with a different one?",
+      "answer": "exec",
+      "explanation": "exec() (execl, execvp, execve...) loads a new program's code and static data into the calling process.",
+      "source_ref": "OSTEP 5.3",
+      "accepted": [
+        "execvp",
+        "execve",
+        "execl",
+        "exec()"
+      ]
+    },
+    {
+      "key": "ch05-08",
+      "kind": "tf",
+      "prompt": "A successful call to exec() never returns.",
+      "answer": "true",
+      "explanation": "The calling program is overwritten by the new one, so there is nothing to return to.",
+      "source_ref": "OSTEP 5.3"
+    },
+    {
+      "key": "ch05-09",
+      "kind": "tf",
+      "prompt": "exec() creates a new process.",
+      "answer": "false",
+      "explanation": "exec() transforms the current process into a different program; fork() is what creates processes.",
+      "source_ref": "OSTEP 5.3"
+    },
+    {
+      "key": "ch05-10",
+      "kind": "tf",
+      "prompt": "When exec() runs a new program, the heap and stack are re-initialized.",
+      "answer": "true",
+      "explanation": "Code and static data are loaded from the new executable; heap and stack start fresh.",
+      "source_ref": "OSTEP 5.3"
+    },
+    {
+      "key": "ch05-11",
+      "kind": "mc",
+      "prompt": "Why does UNIX separate fork() and exec() into two calls?",
+      "choices": [
+        "It is faster than one call",
+        "The shell can run code between them, e.g. to set up redirection",
+        "exec() needs a fresh PID",
+        "Historical accident with no benefit"
+      ],
+      "answer": "The shell can run code between them, e.g. to set up redirection",
+      "explanation": "Between fork and exec the child can alter its environment (close files, open others) before the new program starts.",
+      "source_ref": "OSTEP 5.4"
+    },
+    {
+      "key": "ch05-12",
+      "kind": "mc",
+      "prompt": "For `wc p3.c > out.txt`, what does the shell's child do before exec()?",
+      "choices": [
+        "Closes standard output and opens out.txt",
+        "Pipes wc into a file process",
+        "Asks the kernel to buffer output",
+        "Runs wc twice"
+      ],
+      "answer": "Closes standard output and opens out.txt",
+      "explanation": "UNIX gives the lowest free file descriptor to open(), so out.txt becomes the new standard output.",
+      "source_ref": "OSTEP 5.4"
+    },
+    {
+      "key": "ch05-13",
+      "kind": "typed",
+      "prompt": "What UNIX feature connects one process's output to another's input, as in `grep foo file | wc -l`?",
+      "answer": "pipe",
+      "explanation": "pipe() creates a kernel buffer that one process writes into and another reads from.",
+      "source_ref": "OSTEP 5.4",
+      "accepted": [
+        "pipes",
+        "pipe()"
+      ]
+    },
+    {
+      "key": "ch05-14",
+      "kind": "mc",
+      "prompt": "Which system call sends a signal to a process?",
+      "choices": [
+        "signal()",
+        "kill()",
+        "wait()",
+        "exec()"
+      ],
+      "answer": "kill()",
+      "explanation": "kill() sends any signal, not just termination ones; signal() lets a process catch signals.",
+      "source_ref": "OSTEP 5.5"
+    },
+    {
+      "key": "ch05-15",
+      "kind": "typed",
+      "prompt": "Which signal does pressing control-c send to the running process?",
+      "answer": "SIGINT",
+      "explanation": "SIGINT (interrupt) normally terminates the process.",
+      "source_ref": "OSTEP 5.5",
+      "accepted": [
+        "sigint",
+        "interrupt"
+      ]
+    },
+    {
+      "key": "ch05-16",
+      "kind": "mc",
+      "prompt": "Which signal does control-z send?",
+      "choices": [
+        "SIGKILL",
+        "SIGTSTP",
+        "SIGINT",
+        "SIGHUP"
+      ],
+      "answer": "SIGTSTP",
+      "explanation": "SIGTSTP stops (pauses) the process; you can resume it later, e.g. with fg.",
+      "source_ref": "OSTEP 5.5"
+    },
+    {
+      "key": "ch05-17",
+      "kind": "typed",
+      "prompt": "Which user may control any process on a UNIX system, not just their own?",
+      "answer": "root",
+      "explanation": "The superuser (root) can kill or signal any process, so it should be used carefully.",
+      "source_ref": "OSTEP 5.6",
+      "accepted": [
+        "superuser",
+        "the superuser"
+      ]
+    },
+    {
+      "key": "ch05-18",
+      "kind": "mc",
+      "prompt": "Which call returns the calling process's own ID?",
+      "choices": [
+        "getpid()",
+        "fork()",
+        "whoami()",
+        "pidof()"
+      ],
+      "answer": "getpid()",
+      "explanation": "getpid() returns the PID of the caller; the child of a fork can call it to learn its own PID.",
+      "source_ref": "OSTEP 5.1"
+    },
+    {
+      "key": "ch05-19",
+      "kind": "typed",
+      "prompt": "Which command lists the processes running on a system (a snapshot, not live)?",
+      "answer": "ps",
+      "explanation": "ps shows running processes; man ps for its many flags.",
+      "source_ref": "OSTEP 5.7"
+    },
+    {
+      "key": "ch05-20",
+      "kind": "typed",
+      "prompt": "Which command shows processes and their resource use, refreshing live?",
+      "answer": "top",
+      "explanation": "top displays processes and how much CPU and memory they use, updating continuously.",
+      "source_ref": "OSTEP 5.7",
+      "accepted": [
+        "htop"
+      ]
+    }
+  ]
+}

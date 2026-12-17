@@ -1,0 +1,262 @@
+{
+  "skill": {
+    "id": "os",
+    "name": "Operating Systems"
+  },
+  "chapter": {
+    "number": 7,
+    "title": "Scheduling: Introduction",
+    "enemy": "ram_chip_mk2"
+  },
+  "questions": [
+    {
+      "key": "ch07-01",
+      "kind": "mc",
+      "prompt": "Turnaround time is defined as...",
+      "choices": [
+        "completion time - arrival time",
+        "first run time - arrival time",
+        "completion time - first run time",
+        "time slice x number of jobs"
+      ],
+      "answer": "completion time - arrival time",
+      "explanation": "Turnaround is a performance metric: how long a job takes from arrival to finish.",
+      "source_ref": "OSTEP 7.2"
+    },
+    {
+      "key": "ch07-02",
+      "kind": "mc",
+      "prompt": "Response time is defined as...",
+      "choices": [
+        "first run time - arrival time",
+        "completion time - arrival time",
+        "completion time - first run time",
+        "how long the job runs"
+      ],
+      "answer": "first run time - arrival time",
+      "explanation": "Response time matters for interactive users: how long until the job first runs.",
+      "source_ref": "OSTEP 7.6"
+    },
+    {
+      "key": "ch07-03",
+      "kind": "mc",
+      "prompt": "FIFO, all arrive at t=0 in order A (100s), B (10s), C (10s). Average turnaround?",
+      "choices": [
+        "50",
+        "100",
+        "110",
+        "120"
+      ],
+      "answer": "110",
+      "explanation": "A finishes at 100, B at 110, C at 120: (100+110+120)/3 = 110.",
+      "source_ref": "OSTEP 7.3"
+    },
+    {
+      "key": "ch07-04",
+      "kind": "typed",
+      "prompt": "Short jobs stuck waiting behind one long job is called the ____ effect.",
+      "answer": "convoy",
+      "explanation": "Like a line at the store behind someone with a full cart.",
+      "source_ref": "OSTEP 7.3",
+      "accepted": [
+        "convoy effect"
+      ]
+    },
+    {
+      "key": "ch07-05",
+      "kind": "mc",
+      "prompt": "SJF, all arrive at t=0: A (100s), B (10s), C (10s). Average turnaround?",
+      "choices": [
+        "50",
+        "60",
+        "110",
+        "40"
+      ],
+      "answer": "50",
+      "explanation": "Run B (10), C (20), then A (120): (10+20+120)/3 = 50.",
+      "source_ref": "OSTEP 7.4"
+    },
+    {
+      "key": "ch07-06",
+      "kind": "tf",
+      "prompt": "FIFO with three 10-second jobs all arriving at t=0 gives an average turnaround of 20 seconds.",
+      "answer": "true",
+      "explanation": "They finish at 10, 20 and 30: (10+20+30)/3 = 20.",
+      "source_ref": "OSTEP 7.3"
+    },
+    {
+      "key": "ch07-07",
+      "kind": "mc",
+      "prompt": "SJF is optimal for average turnaround under which assumption?",
+      "choices": [
+        "All jobs arrive at the same time",
+        "Jobs do I/O",
+        "Jobs arrive at random times",
+        "All jobs are the same length"
+      ],
+      "answer": "All jobs arrive at the same time",
+      "explanation": "If a long job starts first and short ones arrive later, non-preemptive SJF still suffers the convoy effect.",
+      "source_ref": "OSTEP 7.4"
+    },
+    {
+      "key": "ch07-08",
+      "kind": "typed",
+      "prompt": "What is the preemptive version of SJF called (abbreviation)?",
+      "answer": "STCF",
+      "explanation": "Shortest Time-to-Completion First (also called PSJF) runs whichever job has the least time left.",
+      "source_ref": "OSTEP 7.5",
+      "accepted": [
+        "psjf",
+        "shortest time to completion first",
+        "shortest time-to-completion first"
+      ]
+    },
+    {
+      "key": "ch07-09",
+      "kind": "mc",
+      "prompt": "STCF: A (100s) arrives at t=0; B and C (10s each) arrive at t=10. Average turnaround?",
+      "choices": [
+        "50",
+        "103.33",
+        "110",
+        "40"
+      ],
+      "answer": "50",
+      "explanation": "B: 20-10=10, C: 30-10=20, A: 120-0=120. (10+20+120)/3 = 50.",
+      "source_ref": "OSTEP 7.5"
+    },
+    {
+      "key": "ch07-10",
+      "kind": "mc",
+      "prompt": "When a new job arrives, STCF runs...",
+      "choices": [
+        "the job with the least time remaining",
+        "the job that arrived first",
+        "the newest job always",
+        "a random job"
+      ],
+      "answer": "the job with the least time remaining",
+      "explanation": "It may preempt the running job if the new one will finish sooner.",
+      "source_ref": "OSTEP 7.5"
+    },
+    {
+      "key": "ch07-11",
+      "kind": "mc",
+      "prompt": "Round robin runs each job for a fixed...",
+      "choices": [
+        "time slice",
+        "number of instructions",
+        "memory budget",
+        "priority level"
+      ],
+      "answer": "time slice",
+      "explanation": "The time slice (scheduling quantum) is then up and the next job runs.",
+      "source_ref": "OSTEP 7.7"
+    },
+    {
+      "key": "ch07-12",
+      "kind": "tf",
+      "prompt": "The time slice must be a multiple of the timer-interrupt period.",
+      "answer": "true",
+      "explanation": "The OS only regains control on timer interrupts, e.g. a 10 ms timer allows 10, 20, 30 ms slices.",
+      "source_ref": "OSTEP 7.7"
+    },
+    {
+      "key": "ch07-13",
+      "kind": "mc",
+      "prompt": "What goes wrong if the time slice is made very short?",
+      "choices": [
+        "Context-switch cost dominates",
+        "Jobs starve",
+        "Response time gets worse",
+        "Turnaround becomes optimal"
+      ],
+      "answer": "Context-switch cost dominates",
+      "explanation": "Switching also flushes caches, TLBs and predictors, so very short slices waste time.",
+      "source_ref": "OSTEP 7.7"
+    },
+    {
+      "key": "ch07-14",
+      "kind": "tf",
+      "prompt": "Making the time slice longer amortizes the cost of context switching.",
+      "answer": "true",
+      "explanation": "Fewer switches per second means a smaller share of time spent switching, at the cost of responsiveness.",
+      "source_ref": "OSTEP 7.7"
+    },
+    {
+      "key": "ch07-15",
+      "kind": "mc",
+      "prompt": "RR with a 1s slice: A, B, C each need 5s and arrive at t=0. Average response time?",
+      "choices": [
+        "0",
+        "1",
+        "5",
+        "10"
+      ],
+      "answer": "1",
+      "explanation": "They first run at 0, 1 and 2: (0+1+2)/3 = 1.",
+      "source_ref": "OSTEP 7.7"
+    },
+    {
+      "key": "ch07-16",
+      "kind": "mc",
+      "prompt": "SJF on the same three 5-second jobs. Average response time?",
+      "choices": [
+        "1",
+        "5",
+        "10",
+        "15"
+      ],
+      "answer": "5",
+      "explanation": "They first run at 0, 5 and 10: (0+5+10)/3 = 5.",
+      "source_ref": "OSTEP 7.7"
+    },
+    {
+      "key": "ch07-17",
+      "kind": "mc",
+      "prompt": "Round robin is good for response time but bad for...",
+      "choices": [
+        "turnaround time",
+        "fairness",
+        "interactivity",
+        "short jobs"
+      ],
+      "answer": "turnaround time",
+      "explanation": "Stretching every job out as long as possible is the worst case for turnaround.",
+      "source_ref": "OSTEP 7.7"
+    },
+    {
+      "key": "ch07-18",
+      "kind": "typed",
+      "prompt": "Which metric does RR optimize: response or turnaround?",
+      "answer": "response",
+      "explanation": "Any fair policy that splits the CPU evenly hurts turnaround but helps response time.",
+      "source_ref": "OSTEP 7.7",
+      "accepted": [
+        "response time"
+      ]
+    },
+    {
+      "key": "ch07-19",
+      "kind": "mc",
+      "prompt": "How should a scheduler handle a job that does I/O?",
+      "choices": [
+        "Treat each CPU burst as a job and run another job while it waits",
+        "Keep the CPU idle until the I/O finishes",
+        "Kill the job",
+        "Move it to the end of FIFO"
+      ],
+      "answer": "Treat each CPU burst as a job and run another job while it waits",
+      "explanation": "Overlap: while A waits for the disk, B uses the CPU.",
+      "source_ref": "OSTEP 7.8"
+    },
+    {
+      "key": "ch07-20",
+      "kind": "tf",
+      "prompt": "In practice the OS usually knows how long each job will run.",
+      "answer": "false",
+      "explanation": "It rarely does. That's why SJF/STCF can't be used directly, and MLFQ learns from the past instead.",
+      "source_ref": "OSTEP 7.9"
+    }
+  ]
+}
