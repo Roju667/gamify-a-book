@@ -20,7 +20,7 @@ def _row(conn: sqlite3.Connection) -> sqlite3.Row | None:
 
 
 def _first_chapter(conn: sqlite3.Connection) -> sqlite3.Row:
-    row = conn.execute("SELECT id, enemy FROM chapter ORDER BY skill_id, number LIMIT 1").fetchone()
+    row = conn.execute(f"SELECT c.id, c.enemy FROM chapter c {progress.ORDER} LIMIT 1").fetchone()
     if row is None:
         raise BattleError("no chapters loaded")
     return row

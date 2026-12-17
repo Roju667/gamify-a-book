@@ -1,7 +1,6 @@
-import json
-
 import pytest
 
+from conftest import make_book, tf_questions
 from gamify import battle, content, db, progress, rules
 
 
@@ -9,16 +8,8 @@ from gamify import battle, content, db, progress, rules
 def conn(tmp_path):
     c = db.connect(tmp_path / "t.db")
     db.init_db(c)
-    # Two tiny chapters of the same skill, both fighting the RAM chip.
-    for number, n in ((1, 4), (2, 3)):
-        path = tmp_path / f"ch{number}.json"
-        path.write_text(json.dumps({
-            "skill": {"id": "test", "name": "Test"},
-            "chapter": {"number": number, "title": f"Ch {number}", "enemy": "ram_chip"},
-            "questions": [{"key": f"t{number}-{i}", "kind": "tf", "prompt": f"q{i}", "answer": "true",
-                           "explanation": "x"} for i in range(n)],
-        }))
-        content.seed_file(c, path)
+    # A tiny book: two chapters, both fighting the RAM chip.
+    content.seed_book(c, make_book(tmp_path, [(1, tf_questions("t1", 4)), (2, tf_questions("t2", 3))]))
     return c
 
 

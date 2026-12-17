@@ -1,13 +1,4 @@
 {
-  "skill": {
-    "id": "os",
-    "name": "Operating Systems"
-  },
-  "chapter": {
-    "number": 5,
-    "title": "Interlude: Process API",
-    "enemy": "cpu_core"
-  },
   "questions": [
     {
       "key": "ch05-01",

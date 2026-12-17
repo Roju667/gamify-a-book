@@ -1,13 +1,4 @@
 {
-  "skill": {
-    "id": "os",
-    "name": "Operating Systems"
-  },
-  "chapter": {
-    "number": 6,
-    "title": "Mechanism: Limited Direct Execution",
-    "enemy": "gpu_card"
-  },
   "questions": [
     {
       "key": "ch06-01",

@@ -118,7 +118,23 @@ def gear_bonus(slot: str, tier: int) -> float:
     return GEAR_SLOTS[slot]["per_tier"] * tier
 
 
-# Mastering a chapter unlocks the next. It scales with the chapter's size (n questions):
-# at least ANSWERS_PER_QUESTION * n answers in total, ACCURACY over the last WINDOW_PER_QUESTION * n
-# answers, and every question answered correctly at least once.
-MASTERY = {"answers_per_question": 5, "window_per_question": 2, "accuracy": 0.80}
+# Defaults for every book; a book's book.json "settings" overrides any of them.
+DEFAULT_BOOK_SETTINGS = {
+    # Guideline for authors and importers: how many questions a chapter file should have.
+    # The game works with any count; mastery and enemies scale to the real number.
+    "questions_per_chapter": 20,
+    # Mastering a chapter of n questions unlocks the next: at least answers_per_question * n
+    # answers, `accuracy` over the last window_per_question * n, and every question right once.
+    "mastery": {"answers_per_question": 5, "window_per_question": 2, "accuracy": 0.80},
+}
+
+
+def book_settings(overrides: dict | None) -> dict:
+    """DEFAULT_BOOK_SETTINGS with a book's overrides merged in (one level deep for dicts)."""
+    merged = {k: (dict(v) if isinstance(v, dict) else v) for k, v in DEFAULT_BOOK_SETTINGS.items()}
+    for key, value in (overrides or {}).items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key].update(value)
+        else:
+            merged[key] = value
+    return merged

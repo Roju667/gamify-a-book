@@ -61,9 +61,9 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
     @app.get("/api/chapters")
     def chapters() -> list[dict]:
         rows = conn.execute(
-            """SELECT c.id, c.skill_id, c.number, c.title, c.enemy, COUNT(q.id) AS questions
+            """SELECT c.id, c.book_id, c.skill_id, c.number, c.title, c.enemy, COUNT(q.id) AS questions
                FROM chapter c LEFT JOIN question q ON q.chapter_id = c.id
-               GROUP BY c.id ORDER BY c.skill_id, c.number"""
+               GROUP BY c.id ORDER BY c.book_id, c.position, c.number"""
         )
         return [dict(r) for r in rows]
 

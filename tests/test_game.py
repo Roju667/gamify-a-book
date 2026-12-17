@@ -18,7 +18,7 @@ def ch4(conn):
 
 
 def question(conn, key):
-    return dict(conn.execute("SELECT * FROM question WHERE key = ?", (key,)).fetchone())
+    return dict(conn.execute("SELECT * FROM question WHERE key = ?", (f"ostep/{key}",)).fetchone())
 
 
 def question_by_id(conn, qid):

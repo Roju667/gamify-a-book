@@ -1,13 +1,4 @@
 {
-  "skill": {
-    "id": "os",
-    "name": "Operating Systems"
-  },
-  "chapter": {
-    "number": 8,
-    "title": "Scheduling: The Multi-Level Feedback Queue",
-    "enemy": "ceo_synergy"
-  },
   "questions": [
     {
       "key": "ch08-01",

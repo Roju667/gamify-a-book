@@ -11,13 +11,21 @@ CREATE TABLE IF NOT EXISTS skill (
     name  TEXT NOT NULL              -- e.g. 'Operating Systems'
 );
 
+CREATE TABLE IF NOT EXISTS book (
+    id        TEXT PRIMARY KEY,          -- folder name under content/, e.g. 'ostep'
+    title     TEXT NOT NULL,
+    skill_id  TEXT NOT NULL REFERENCES skill(id),
+    settings  TEXT NOT NULL DEFAULT '{}' -- JSON: rules.DEFAULT_BOOK_SETTINGS merged with book.json
+);
+
 CREATE TABLE IF NOT EXISTS chapter (
     id        INTEGER PRIMARY KEY,
     skill_id  TEXT NOT NULL REFERENCES skill(id),
+    book_id   TEXT REFERENCES book(id),
+    position  INTEGER NOT NULL DEFAULT 0, -- order within the book, from 0
     number    INTEGER NOT NULL,      -- chapter number in the book
     title     TEXT NOT NULL,
-    enemy     TEXT NOT NULL,         -- enemy you fight with this chapter's questions
-    UNIQUE (skill_id, number)
+    enemy     TEXT NOT NULL          -- enemy you fight with this chapter's questions
 );
 
 CREATE TABLE IF NOT EXISTS question (
@@ -90,6 +98,8 @@ INSERT OR IGNORE INTO gear (slot) VALUES ('sword'), ('helm'), ('armor'), ('shiel
 # older save file lacks, so saves keep working across updates.
 ADDED_COLUMNS = [
     ("battle", "enemy_correct", "INTEGER NOT NULL DEFAULT 0"),
+    ("chapter", "book_id", "TEXT REFERENCES book(id)"),
+    ("chapter", "position", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 
@@ -106,4 +116,5 @@ def init_db(conn: sqlite3.Connection) -> None:
         existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
         if column not in existing:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS chapter_book_number ON chapter (book_id, number)")
     conn.commit()

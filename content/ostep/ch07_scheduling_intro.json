@@ -1,13 +1,4 @@
 {
-  "skill": {
-    "id": "os",
-    "name": "Operating Systems"
-  },
-  "chapter": {
-    "number": 7,
-    "title": "Scheduling: Introduction",
-    "enemy": "ram_chip_mk2"
-  },
   "questions": [
     {
       "key": "ch07-01",
