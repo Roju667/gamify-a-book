@@ -29,7 +29,7 @@ def xp_to_next_level(level: int) -> int:
 BUFF_CARDS = [
     {"id": "sharpen", "name": "Whetstone", "text": "+2 attack", "effect": {"atk": 2}},
     {"id": "heal", "name": "Herbal Tonic", "text": "Restore 30% Brain Power", "effect": {"heal": 0.30}},
-    {"id": "shield", "name": "Oak Shield", "text": "Block the next 3 hits", "effect": {"block": 3}},
+    {"id": "shield", "name": "Oak Shield", "text": "Block the next 3 bit bursts", "effect": {"block": 3}},
     {"id": "haste", "name": "Swift Boots", "text": "+25% attack speed", "effect": {"speed": 0.25}},
     {"id": "regen", "name": "Monk's Focus", "text": "Regenerate 1 BP per second", "effect": {"regen": 1}},
     {"id": "crit", "name": "Eagle Eye", "text": "+15% critical hit chance", "effect": {"crit": 0.15}},
@@ -39,9 +39,19 @@ BUFF_CARDS = [
 
 # Enemies, one per fight. An enemy repairs to full HP when the knight dies, so each life must be
 # won with that life's buffs; otherwise an idle knight wins by attrition without any answers.
+# Enemies attack in bursts of bits: each bit is a 0 (no damage) or a 1 (bit_damage).
 # Ram chip: an unbuffed knight (20 BP) dies in ~15 s; a simulation needs ~8-10 correct answers to win.
+# Killing one drops `gold`.
 ENEMIES = {
-    "ram_chip": {"name": "Rogue RAM Chip", "max_hp": 60, "atk": 2, "attack_every_s": 1.5},
+    "ram_chip": {
+        "name": "Rogue RAM Chip",
+        "max_hp": 60,
+        "attack_every_s": 1.5,
+        "bits_per_attack": 4,
+        "one_chance": 0.5,
+        "bit_damage": 1,
+        "gold": 10,
+    },
 }
 
 # Knight base timing, before Swift Boots.

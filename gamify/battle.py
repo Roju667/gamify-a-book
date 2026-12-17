@@ -107,10 +107,12 @@ def death(conn: sqlite3.Connection) -> dict:
 
 
 def win(conn: sqlite3.Connection) -> dict:
-    """The enemy falls and a fresh one spawns: an endless line of RAM chips to farm."""
+    """The enemy falls, drops its gold, and a fresh one spawns: an endless line to farm."""
     row = _ensure(conn, random)
+    enemy = rules.ENEMIES[row["enemy"]]
     with conn:
-        _update(conn, enemy_hp=rules.ENEMIES[row["enemy"]]["max_hp"], wins=row["wins"] + 1)
+        conn.execute("UPDATE player SET gold = gold + ? WHERE id = 1", (enemy["gold"],))
+        _update(conn, enemy_hp=enemy["max_hp"], wins=row["wins"] + 1)
     return state(conn)
 
 

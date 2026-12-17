@@ -1,8 +1,8 @@
 // The real-time fight, drawn in Phaser at NES resolution (256x224) and scaled up with crisp pixels.
-// Knight and enemy are placeholder boxes until the pixel art commit.
 
-const W = 256, H = 224;
-const COLORS = { knight: 0x3cbcfc, enemy: 0x58d854, bp: 0xe45c10, hp: 0x58d854, frame: 0x565a75, block: 0xf8b800 };
+const W = 256, H = 224, GROUND_Y = 176;
+const KNIGHT_X = 60, ENEMY_X = 176, SCALE = 2;
+const KNIGHT_TOP = GROUND_Y - 24 * SCALE, ENEMY_MID = GROUND_Y - 9 * SCALE;
 
 class ArenaScene extends Phaser.Scene {
   constructor() {
@@ -13,31 +13,46 @@ class ArenaScene extends Phaser.Scene {
     this.events_ = { death: () => {}, win: () => {} };
   }
 
-  create() {
-    this.add.rectangle(0, 0, W, H, 0x203048).setOrigin(0);       // sky
-    this.add.rectangle(0, 150, W, H - 150, 0x503000).setOrigin(0); // ground
-    this.add.rectangle(0, 150, W, 4, 0x008800).setOrigin(0);       // grass edge
+  preload() {
+    this.load.json("sprites", "/static/sprites.json");
+  }
 
-    this.knight = this.add.rectangle(70, 150, 24, 32, COLORS.knight).setOrigin(0.5, 1);
-    this.enemy = this.add.rectangle(186, 150, 32, 28, COLORS.enemy).setOrigin(0.5, 1);
-    this.shield = this.add.rectangle(86, 136, 4, 20, COLORS.block).setVisible(false);
+  create() {
+    buildSprites(this, this.cache.json.get("sprites"));
+    drawBackground(this, W, H, GROUND_Y);
+
+    this.knight = this.add.image(KNIGHT_X, GROUND_Y + 2, "knight_idle").setScale(SCALE);
+    this.shield = this.add.image(KNIGHT_X + 10, GROUND_Y - 12, "shield").setOrigin(0.5, 1).setScale(SCALE).setVisible(false);
+    this.enemy = this.add.image(ENEMY_X, GROUND_Y + 2, "chip_idle").setOrigin(0.5, 1).setScale(SCALE);
+    this.knight.homeX = KNIGHT_X;
+    this.enemy.homeX = ENEMY_X;
+    // Knight frames are wider than his body (room for the sword); shift so his body sits at KNIGHT_X.
+    this.knight.setDisplayOrigin(10, this.knight.height);
+    this.knightPose = "idle";
 
     const text = (x, y, s, color = "#f0f0dc") => new PixelText(this, x, y, s, color).setOrigin(0);
-
-    this.knightName = text(8, 7, "KNIGHT");
-    this.bpBar = this.bar(8, 18, COLORS.bp);
-    this.bpText = text(8, 27, "");
-    this.enemyName = text(W - 8, 7, "").setOrigin(1, 0);
-    this.hpBar = this.bar(W - 108, 18, COLORS.hp);
-    this.hpText = text(W - 8, 27, "").setOrigin(1, 0);
-    this.banner = text(W / 2, 80, "", "#f8b800").setOrigin(0.5);
     this.text = text;
+    text(8, 7, "KNIGHT");
+    this.bpBar = this.bar(8, 17, 0xe45c10);
+    this.bpText = text(8, 25, "");
+    this.enemyName = text(W - 8, 7, "", "#f0f0dc").setOrigin(1, 0);
+    this.hpBar = this.bar(W - 108, 17, 0x58d854);
+    this.hpText = text(W - 8, 25, "").setOrigin(1, 0);
+    this.banner = text(W / 2, 48, "", "#f8b800").setOrigin(0.5);
+
+    // Idle animation: knight breathes, chip shuffles on its pins.
+    this.time.addEvent({ delay: 420, loop: true, callback: () => {
+      if (this.knightPose === "idle") this.knight.setTexture(this.knight.texture.key === "knight_idle" ? "knight_bob" : "knight_idle");
+    }});
+    this.time.addEvent({ delay: 300, loop: true, callback: () => {
+      if (this.enemyPose !== "fire") this.enemy.setTexture(this.enemy.texture.key === "chip_idle" ? "chip_step" : "chip_idle");
+    }});
 
     if (this.fight) this.redraw();
   }
 
   bar(x, y, color) {
-    this.add.rectangle(x, y, 100, 6, 0x000000).setOrigin(0).setStrokeStyle(1, COLORS.frame);
+    this.add.rectangle(x, y, 100, 6, 0x000000).setOrigin(0).setStrokeStyle(1, 0x565a75);
     return this.add.rectangle(x + 1, y + 1, 98, 4, color).setOrigin(0);
   }
 
@@ -70,7 +85,7 @@ class ArenaScene extends Phaser.Scene {
 
   update(_time, deltaMs) {
     const f = this.fight;
-    if (!f || this.paused) return;
+    if (!f || this.paused || !this.knight) return;
     const dt = deltaMs / 1000;
 
     f.bp = Math.min(f.maxBp, f.bp + f.stats.regen * dt);
@@ -78,25 +93,13 @@ class ArenaScene extends Phaser.Scene {
     f.knightTimer -= dt;
     if (f.knightTimer <= 0) {
       f.knightTimer += f.stats.attack_every_s;
-      const crit = Math.random() < f.stats.crit;
-      const dmg = f.stats.atk * (crit ? 2 : 1);
-      f.enemy.hp -= dmg;
-      this.lunge(this.knight, 1);
-      this.popup(this.enemy, crit ? `${dmg}!` : `${dmg}`, crit ? "#f8b800" : "#f0f0dc");
+      this.knightAttack();
     }
 
     f.enemyTimer -= dt;
     if (f.enemyTimer <= 0 && f.enemy.hp > 0) {
       f.enemyTimer += f.enemy.attack_every_s;
-      this.lunge(this.enemy, -1);
-      if (f.blockLeft > 0) {
-        f.blockLeft -= 1;
-        this.popup(this.knight, "BLOCK", "#f8b800");
-      } else {
-        const dmg = f.enemy.atk * (1 - f.stats.armor);
-        f.bp -= dmg;
-        this.popup(this.knight, `-${Math.round(dmg * 10) / 10}`, "#e45c10");
-      }
+      this.enemyBurst();
     }
 
     if (f.enemy.hp <= 0) return this.finish("win");
@@ -104,39 +107,115 @@ class ArenaScene extends Phaser.Scene {
     this.redraw();
   }
 
+  knightAttack() {
+    const f = this.fight;
+    this.knightPose = "attack";
+    this.knight.setTexture("knight_windup");
+    this.time.delayedCall(90, () => {
+      if (this.knightPose !== "attack") return;
+      this.knight.setTexture("knight_slash");
+      this.lunge(this.knight, 1, 8);
+      const crit = Math.random() < f.stats.crit;
+      const dmg = f.stats.atk * (crit ? 2 : 1);
+      f.enemy.hp -= dmg;
+      this.flash(this.enemy, "chip");
+      this.popup(ENEMY_X, ENEMY_MID - 22, crit ? `${dmg}!` : `${dmg}`, crit ? "#f8b800" : "#fcfcfc");
+      this.time.delayedCall(160, () => {
+        if (this.knightPose === "attack") { this.knightPose = "idle"; this.knight.setTexture("knight_idle"); }
+      });
+    });
+  }
+
+  // The chip spits a burst of bits: a 0 does nothing, a 1 does bit_damage.
+  enemyBurst() {
+    const f = this.fight, e = f.enemy;
+    this.enemyPose = "fire";
+    this.enemy.setTexture("chip_fire");
+    this.time.delayedCall(450, () => { this.enemyPose = "idle"; });
+    const blocked = f.blockLeft > 0;
+    if (blocked) f.blockLeft -= 1;
+    for (let i = 0; i < e.bits_per_attack; i++) {
+      const one = Math.random() < e.one_chance;
+      const bit = new PixelText(this, ENEMY_X - 24, ENEMY_MID, one ? "1" : "0", one ? "#b8f818" : "#00a800").setOrigin(0.5);
+      this.tweens.add({
+        targets: bit, x: KNIGHT_X + 10, y: GROUND_Y - 26 + (i % 2 ? -4 : 4), duration: 380, delay: i * 110,
+        onComplete: () => {
+          bit.destroy();
+          if (!this.fight || this.paused) return;
+          if (blocked) return this.popup(KNIGHT_X + 4, KNIGHT_TOP - 6, "BLOCK", "#f8b800");
+          if (!one) return this.popup(KNIGHT_X, KNIGHT_TOP - 6, "0", "#7c7c7c");
+          const dmg = e.bit_damage * (1 - this.fight.stats.armor);
+          this.fight.bp -= dmg;
+          this.flash(this.knight, null);
+          this.popup(KNIGHT_X, KNIGHT_TOP - 6, `-${Math.round(dmg * 10) / 10}`, "#e45c10");
+        },
+      });
+    }
+  }
+
   finish(kind) {
     this.paused = true;
     this.finishing = true;
     this.redraw();
-    const target = kind === "win" ? this.enemy : this.knight;
-    this.banner.setText(kind === "win" ? `${this.fight.enemy.name} destroyed!` : "The knight falls...");
-    this.tweens.add({ targets: target, alpha: 0.2, yoyo: true, repeat: 3, duration: 150,
-                      onComplete: () => target.setAlpha(1) });
-    this.time.delayedCall(1200, () => {
+    if (kind === "win") {
+      this.banner.setText(`${this.fight.enemy.name} destroyed!`);
+      this.tweens.add({ targets: this.enemy, angle: 90, alpha: 0, duration: 600 });
+      this.dropCoin();
+    } else {
+      this.banner.setText("The knight falls...");
+      this.knightPose = "dead";
+      this.knight.setTexture("knight_idle");
+      this.tweens.add({ targets: this.knight, angle: -90, alpha: 0.4, duration: 500 });
+    }
+    this.time.delayedCall(1300, () => {
       this.banner.setText(kind === "win" ? "A new chip spawns" : "...and rises again");
+      if (kind === "win") {
+        this.enemy.setAngle(0).setAlpha(0).setPosition(W + 40, GROUND_Y + 2);
+        this.tweens.add({ targets: this.enemy, x: ENEMY_X, alpha: 1, duration: 500 });
+      } else {
+        this.knightPose = "idle";
+        this.tweens.add({ targets: this.knight, angle: 0, alpha: 1, duration: 300 });
+      }
       this.finishing = false;
       this.events_[kind]();
-      this.time.delayedCall(800, () => this.banner.setText(""));
+      this.time.delayedCall(900, () => this.banner.setText(""));
     });
   }
 
-  // Wrong answer: the enemy smacks the knight. The server already applied the damage.
+  dropCoin() {
+    const coin = this.add.image(ENEMY_X, ENEMY_MID, "coin").setScale(SCALE);
+    this.tweens.add({ targets: coin, y: ENEMY_MID - 30, duration: 250, yoyo: true, ease: "Quad.easeOut",
+      onComplete: () => this.tweens.add({ targets: coin, x: KNIGHT_X, y: GROUND_Y - 24, duration: 450,
+        onComplete: () => {
+          coin.destroy();
+          this.popup(KNIGHT_X, KNIGHT_TOP - 10, `+${this.fight.enemy.gold}G`, "#f8b800");
+        } }) });
+  }
+
+  // Wrong answer: the chip smacks the knight. The server already applied the damage.
   smack(damage) {
-    this.lunge(this.enemy, -1, 24);
-    this.popup(this.knight, `-${damage} SMACK`, "#e45c10");
+    this.lunge(this.enemy, -1, 40);
+    this.flash(this.knight, null);
+    this.popup(KNIGHT_X, KNIGHT_TOP - 10, `-${damage} SMACK`, "#e45c10");
     this.cameras.main.shake(200, 0.01);
   }
 
+  flash(obj) {
+    const key = obj.texture.key;
+    if (key.endsWith("_flash")) return;
+    obj.setTexture(`${key}_flash`);
+    this.time.delayedCall(70, () => { if (obj.texture.key === `${key}_flash`) obj.setTexture(key); });
+  }
+
   lunge(obj, dir, dist = 10) {
-    obj.homeX ??= obj.x;
     this.tweens.killTweensOf(obj);
     obj.x = obj.homeX;
     this.tweens.add({ targets: obj, x: obj.homeX + dir * dist, duration: 80, yoyo: true });
   }
 
-  popup(obj, msg, color) {
-    const t = this.text(obj.x, obj.y - obj.height - 6, msg, color).setOrigin(0.5);
-    this.tweens.add({ targets: t, y: t.y - 16, alpha: 0, duration: 700, onComplete: () => t.destroy() });
+  popup(x, y, msg, color) {
+    const t = this.text(x, y, msg, color).setOrigin(0.5);
+    this.tweens.add({ targets: t, y: y - 14, alpha: 0, duration: 800, onComplete: () => t.destroy() });
   }
 
   redraw() {
@@ -144,9 +223,9 @@ class ArenaScene extends Phaser.Scene {
     this.bpBar.width = 98 * Math.max(0, f.bp) / f.maxBp;
     this.bpText.setText(`BP ${Math.max(0, Math.ceil(f.bp))}/${f.maxBp}`);
     this.hpBar.width = 98 * Math.max(0, f.enemy.hp) / f.enemy.max_hp;
-    this.enemyName.setText(f.enemy.name.toUpperCase());
+    this.enemyName.setText(f.enemy.name);
     this.hpText.setText(`HP ${Math.max(0, Math.ceil(f.enemy.hp))}/${f.enemy.max_hp}`);
-    this.shield.setVisible(f.blockLeft > 0);
+    this.shield.setVisible(f.blockLeft > 0 && this.knightPose !== "dead");
   }
 }
 

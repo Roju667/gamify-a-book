@@ -21,7 +21,12 @@ set `GAMIFY_DB=/path/to/save.db` to keep it elsewhere.
 Fight on the left, quiz on the right. Keys: `1`-`4` pick a choice or a buff card, `T`/`F` for
 true/false, `Enter` submits a typed answer. The knight fights on his own; every correct answer
 lets you pick a buff. If he dies he gets back up without buffs, the RAM chip repairs, and your
-question is still there. Beat a chip and a new one spawns.
+question is still there. The chip shoots bursts of bits: a `0` does nothing, a `1` does 1 damage. Beat a chip, it drops 10
+gold, and a new one spawns.
+
+Art: sprites are palette-indexed pixel grids in `gamify/static/sprites.json`; the browser builds
+textures from them. `python tools/preview_sprites.py` renders them to a PNG sheet for review. The
+San Francisco backdrop is drawn in code in `gamify/static/background.js`.
 
 Tuning: change `gamify/rules.py`, then `python tools/balance_sim.py` to see how many correct
 answers a win takes.

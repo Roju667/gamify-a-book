@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS battle (
     enemy         TEXT NOT NULL,
     enemy_hp      INTEGER NOT NULL,
     knight_bp     INTEGER NOT NULL,
-    block_left    INTEGER NOT NULL DEFAULT 0,      -- Oak Shield hits still to block
+    block_left    INTEGER NOT NULL DEFAULT 0,      -- Oak Shield bursts still to block
     buffs         TEXT NOT NULL DEFAULT '[]',      -- JSON list of buff card ids, cleared on death
     buff_offers   TEXT NOT NULL DEFAULT '[]',      -- JSON list of card ids waiting to be picked
     question_id   INTEGER REFERENCES question(id), -- the question on screen; survives death

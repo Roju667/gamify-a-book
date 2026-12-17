@@ -42,7 +42,8 @@ def fight(enemy_id, accuracy, rng):
             if block:
                 block -= 1
             else:
-                bp -= enemy["atk"] * (1 - s["armor"])
+                ones = sum(rng.random() < enemy["one_chance"] for _ in range(enemy["bits_per_attack"]))
+                bp -= ones * enemy["bit_damage"] * (1 - s["armor"])
             next_enemy = t + enemy["attack_every_s"]
         bp = min(max_bp, bp + s["regen"] * dt)
         if t >= next_answer:

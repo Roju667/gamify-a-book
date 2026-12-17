@@ -83,11 +83,12 @@ def test_snapshot_is_clamped(conn):
     assert s["knight"]["bp"] == 20 and s["enemy"]["hp"] == 1 and s["knight"]["block_left"] == 0
 
 
-def test_win_resets_enemy(conn):
+def test_win_spawns_fresh_enemy_and_drops_gold(conn):
     battle.state(conn)
     battle.snapshot(conn, 10, 4, 0)
     s = battle.win(conn)
     assert s["wins"] == 1 and s["enemy"]["hp"] == rules.ENEMIES["ram_chip"]["max_hp"]
+    assert s["player"]["gold"] == rules.ENEMIES["ram_chip"]["gold"]
 
 
 def test_armor_is_capped():
