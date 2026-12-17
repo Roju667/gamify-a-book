@@ -90,10 +90,45 @@ def _grant(conn: sqlite3.Connection, xp: int, gold: int) -> int:
     return gained
 
 
+def gear(conn: sqlite3.Connection) -> dict[str, int]:
+    return {r["slot"]: r["tier"] for r in conn.execute("SELECT slot, tier FROM gear")}
+
+
 def player(conn: sqlite3.Connection) -> dict:
+    """The player with gear applied: atk and max_bp include gear; base_* are from levels alone."""
     p = dict(conn.execute("SELECT * FROM player WHERE id = 1").fetchone())
+    g = gear(conn)
     p["xp_to_next"] = rules.xp_to_next_level(p["level"])
+    p["gear"] = g
+    p["base_atk"], p["base_max_bp"] = p["atk"], p["max_bp"]
+    p["atk"] += int(rules.gear_bonus("sword", g["sword"]))
+    p["max_bp"] += int(rules.gear_bonus("helm", g["helm"]))
+    p["armor"] = rules.gear_bonus("armor", g["armor"])
+    p["block_chance"] = rules.gear_bonus("shield", g["shield"])
     return p
+
+
+def shop(conn: sqlite3.Connection) -> list[dict]:
+    g, gold = gear(conn), player(conn)["gold"]
+    items = []
+    for slot, spec in rules.GEAR_SLOTS.items():
+        tier = g[slot]
+        nxt = tier + 1 if tier + 1 < len(rules.GEAR_TIERS) else None
+        items.append({
+            "slot": slot,
+            "name": spec["name"],
+            "tier": tier,
+            "tier_name": rules.GEAR_TIERS[tier]["name"],
+            "effect": spec["text"].format(rules.gear_bonus(slot, tier)) if tier else "no bonus",
+            "next": None if nxt is None else {
+                "tier": nxt,
+                "tier_name": rules.GEAR_TIERS[nxt]["name"],
+                "effect": spec["text"].format(rules.gear_bonus(slot, nxt)),
+                "cost": rules.gear_cost(nxt),
+                "affordable": gold >= rules.gear_cost(nxt),
+            },
+        })
+    return items
 
 
 def answer(conn: sqlite3.Connection, question_id: int, given: str, rng: random.Random = random) -> dict | None:

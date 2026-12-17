@@ -75,7 +75,14 @@ CREATE TABLE IF NOT EXISTS battle (
     updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Permanent gear: one row per slot, tier 0 = Bronze.
+CREATE TABLE IF NOT EXISTS gear (
+    slot  TEXT PRIMARY KEY,
+    tier  INTEGER NOT NULL DEFAULT 0
+);
+
 INSERT OR IGNORE INTO player (id) VALUES (1);
+INSERT OR IGNORE INTO gear (slot) VALUES ('sword'), ('helm'), ('armor'), ('shield');
 """
 
 

@@ -72,6 +72,8 @@ def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
         "deaths": row["deaths"],
         "wins": row["wins"],
         "player": player,
+        "shop": game.shop(conn),
+        "gear_tiers": rules.GEAR_TIERS,
     }
 
 
@@ -169,4 +171,23 @@ def pick_buff(conn: sqlite3.Connection, card_id: str) -> dict:
             knight_bp=min(max_bp, row["knight_bp"] + round(max_bp * effect.get("heal", 0))),
             block_left=row["block_left"] + effect.get("block", 0),
         )
+    return state(conn)
+
+
+def buy(conn: sqlite3.Connection, slot: str) -> dict:
+    """Upgrade one gear slot by a tier. A better helm also raises current BP by its gain."""
+    row = _ensure(conn, random)
+    if slot not in rules.GEAR_SLOTS:
+        raise BattleError("no such gear slot")
+    tier = game.gear(conn)[slot]
+    if tier + 1 >= len(rules.GEAR_TIERS):
+        raise BattleError("already the best tier")
+    cost = rules.gear_cost(tier + 1)
+    if game.player(conn)["gold"] < cost:
+        raise BattleError("not enough gold")
+    with conn:
+        conn.execute("UPDATE player SET gold = gold - ? WHERE id = 1", (cost,))
+        conn.execute("UPDATE gear SET tier = tier + 1 WHERE slot = ?", (slot,))
+        if slot == "helm":
+            _update(conn, knight_bp=row["knight_bp"] + int(rules.GEAR_SLOTS["helm"]["per_tier"]))
     return state(conn)

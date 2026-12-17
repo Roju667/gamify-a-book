@@ -65,7 +65,8 @@ KNIGHT_ATTACK_EVERY_S = 1.5
 
 def battle_stats(player: dict, buffs: list[str]) -> dict:
     """Permanent stats plus every stacked buff card, as the fight should use them."""
-    stats = {"atk": player["atk"], "speed": 0.0, "crit": 0.0, "armor": 0.0, "regen": 0}
+    stats = {"atk": player["atk"], "speed": 0.0, "crit": 0.0, "armor": player.get("armor", 0.0), "regen": 0,
+             "block_chance": player.get("block_chance", 0.0)}
     cards = {c["id"]: c["effect"] for c in BUFF_CARDS}
     for buff in buffs:
         for stat, value in cards[buff].items():
@@ -75,3 +76,29 @@ def battle_stats(player: dict, buffs: list[str]) -> dict:
     stats["max_bp"] = player["max_bp"]
     stats["attack_every_s"] = round(KNIGHT_ATTACK_EVERY_S / (1 + stats["speed"]), 3)
     return stats
+
+
+# Gear: four slots, each upgraded through the tiers below; everyone starts at Bronze (tier 0).
+# Upgrades are permanent. Each tier's colours recolour that slot's pixels on the knight.
+GEAR_TIERS = [
+    {"name": "Bronze", "light": "#e4a050", "dark": "#a85c1c", "hi": "#fcd8a8"},
+    {"name": "Iron", "light": "#a8a8a8", "dark": "#5c5c5c", "hi": "#e0e0e0"},
+    {"name": "Steel", "light": "#a8c8f0", "dark": "#5878a8", "hi": "#fcfcfc"},
+    {"name": "Mithril", "light": "#98f8e0", "dark": "#00a8a0", "hi": "#fcfcfc"},
+    {"name": "Gold", "light": "#f8d838", "dark": "#c88400", "hi": "#fcfcb8"},
+]
+GEAR_SLOTS = {
+    "sword": {"name": "Sword", "per_tier": 1, "text": "+{} attack"},
+    "helm": {"name": "Helm", "per_tier": 4, "text": "+{} max Brain Power"},
+    "armor": {"name": "Armor", "per_tier": 0.05, "text": "{:.0%} less damage"},
+    "shield": {"name": "Shield", "per_tier": 0.08, "text": "{:.0%} chance to block a burst"},
+}
+
+
+def gear_cost(next_tier: int) -> int:
+    """Gold to buy `next_tier` (1 = Iron): 100, 200, 400, 800."""
+    return 100 * 2 ** (next_tier - 1)
+
+
+def gear_bonus(slot: str, tier: int) -> float:
+    return GEAR_SLOTS[slot]["per_tier"] * tier

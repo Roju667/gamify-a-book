@@ -27,6 +27,10 @@ class BuffIn(BaseModel):
     card_id: str
 
 
+class BuyIn(BaseModel):
+    slot: str
+
+
 def guarded(fn, *args):
     try:
         return fn(*args)
@@ -74,6 +78,10 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
     @app.post("/api/battle/buff")
     def battle_buff(body: BuffIn) -> dict:
         return guarded(battle.pick_buff, conn, body.card_id)
+
+    @app.post("/api/shop/buy")
+    def shop_buy(body: BuyIn) -> dict:
+        return guarded(battle.buy, conn, body.slot)
 
     @app.post("/api/battle/death")
     def battle_death() -> dict:
