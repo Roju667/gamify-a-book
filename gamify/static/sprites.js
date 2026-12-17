@@ -28,10 +28,24 @@ function allSprites(data) {
   return { ...data.sprites, knight_bob: bob(data.sprites.knight_idle) };
 }
 
+// An enemy is a model's frames, optionally recoloured, with extra rows (e.g. a heatsink) on top.
+const ENEMY_FRAMES = ["idle", "step", "fire"];
+
 function buildSprites(scene, data) {
   for (const [name, rows] of Object.entries(allSprites(data))) {
     paintTexture(scene, name, rows, (ch) => data.palette[ch]);
     paintTexture(scene, `${name}_flash`, rows, () => "#fcfcfc");
+  }
+  for (const [id, spec] of Object.entries(data.enemies)) {
+    const palette = { ...data.palette, ...(spec.palette || {}) };
+    for (const frame of ENEMY_FRAMES) {
+      const body = data.sprites[`${spec.model}_${frame}`];
+      const top = spec.top || [];
+      const width = Math.max(...[...top, ...body].map((r) => r.length));
+      const rows = [...top, ...body].map((r) => r.padEnd(width, "."));
+      paintTexture(scene, `${id}_${frame}`, rows, (ch) => palette[ch]);
+      paintTexture(scene, `${id}_${frame}_flash`, rows, () => "#fcfcfc");
+    }
   }
 }
 

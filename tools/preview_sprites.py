@@ -22,11 +22,21 @@ def render(rows, palette):
     return img
 
 
+def variant_rows(data, enemy_id, frame="idle"):
+    """An enemy is a model's frame, optionally recoloured and with extra rows stacked on top."""
+    spec = data["enemies"][enemy_id]
+    rows = data["sprites"][f"{spec['model']}_{frame}"]
+    top = spec.get("top", [])
+    width = max(len(r) for r in rows + top)
+    return [r.ljust(width, ".") for r in top + rows], {**data["palette"], **spec.get("palette", {})}
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("sprites-preview.png")
     scale = int(sys.argv[2]) if len(sys.argv) > 2 else 6
     data = json.loads(SPRITES.read_text())
     imgs = [render(rows, data["palette"]) for rows in data["sprites"].values()]
+    imgs += [render(*variant_rows(data, e)) for e in data.get("enemies", {})]
     pad = 4
     sheet = Image.new("RGBA", (sum(i.width + pad for i in imgs) + pad, max(i.height for i in imgs) + 2 * pad),
                       (32, 48, 72, 255))

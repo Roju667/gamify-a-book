@@ -2,7 +2,7 @@
 
 const W = 256, H = 224, GROUND_Y = 176;
 const KNIGHT_X = 60, ENEMY_X = 176, SCALE = 2;
-const KNIGHT_TOP = GROUND_Y - 24 * SCALE, ENEMY_MID = GROUND_Y - 9 * SCALE;
+const KNIGHT_TOP = GROUND_Y - 24 * SCALE;
 
 class ArenaScene extends Phaser.Scene {
   constructor() {
@@ -25,7 +25,8 @@ class ArenaScene extends Phaser.Scene {
 
     this.knight = this.add.image(KNIGHT_X, GROUND_Y + 2, "knight_idle").setScale(SCALE);
     this.shield = this.add.image(KNIGHT_X + 10, GROUND_Y - 12, "shield").setOrigin(0.5, 1).setScale(SCALE);
-    this.enemy = this.add.image(ENEMY_X, GROUND_Y + 2, "chip_idle").setOrigin(0.5, 1).setScale(SCALE);
+    this.enemyId = "ram_chip";
+    this.enemy = this.add.image(ENEMY_X, GROUND_Y + 2, "ram_chip_idle").setOrigin(0.5, 1).setScale(SCALE);
     this.knight.homeX = KNIGHT_X;
     this.enemy.homeX = ENEMY_X;
     this.shield.homeX = this.shield.x;
@@ -50,7 +51,9 @@ class ArenaScene extends Phaser.Scene {
       if (this.knightPose === "idle") this.knight.setTexture(this.knight.texture.key === "knight_idle" ? "knight_bob" : "knight_idle");
     }});
     this.time.addEvent({ delay: 300, loop: true, callback: () => {
-      if (this.enemyPose !== "fire") this.enemy.setTexture(this.enemy.texture.key === "chip_idle" ? "chip_step" : "chip_idle");
+      if (this.enemyPose === "fire") return;
+      const idle = `${this.enemyId}_idle`;
+      this.enemy.setTexture(this.enemy.texture.key === idle ? `${this.enemyId}_step` : idle);
     }});
 
     if (this.fight) this.redraw();
@@ -127,14 +130,14 @@ class ArenaScene extends Phaser.Scene {
       if (f.enemy.locks_left > 0 && f.enemy.hp - dmg < 1) {
         // Locked: it cannot drop below 1 HP until enough questions are answered.
         f.enemy.hp = 1;
-        this.popup(ENEMY_X, ENEMY_MID - 22, "LOCKED", "#f83800");
+        this.popup(ENEMY_X, this.enemyMid - 22, "LOCKED", "#f83800");
         if (!this.banner.text) {
           this.banner.setText("Answer to break its lock!");
           this.time.delayedCall(1500, () => this.banner.text === "Answer to break its lock!" && this.banner.setText(""));
         }
       } else {
         f.enemy.hp -= dmg;
-        this.popup(ENEMY_X, ENEMY_MID - 22, crit ? `${dmg}!` : `${dmg}`, crit ? "#f8b800" : "#fcfcfc");
+        this.popup(ENEMY_X, this.enemyMid - 22, crit ? `${dmg}!` : `${dmg}`, crit ? "#f8b800" : "#fcfcfc");
       }
       this.time.delayedCall(160, () => {
         if (this.knightPose === "attack") { this.knightPose = "idle"; this.knight.setTexture("knight_idle"); }
@@ -146,14 +149,16 @@ class ArenaScene extends Phaser.Scene {
   enemyBurst() {
     const f = this.fight, e = f.enemy;
     this.enemyPose = "fire";
-    this.enemy.setTexture("chip_fire");
+    this.enemy.setTexture(`${this.enemyId}_fire`);
     this.time.delayedCall(450, () => { this.enemyPose = "idle"; });
     // Oak Shield charges block first; otherwise the gear shield may block the whole burst.
     const blocked = f.blockLeft > 0 || Math.random() < f.stats.block_chance;
     if (f.blockLeft > 0) f.blockLeft -= 1;
+    const [zero, oneGlyph] = e.glyphs || ["0", "1"];
+    const startX = ENEMY_X - (this.enemy.width * SCALE) / 2 + 4;
     for (let i = 0; i < e.bits_per_attack; i++) {
       const one = Math.random() < e.one_chance;
-      const bit = new PixelText(this, ENEMY_X - 24, ENEMY_MID, one ? "1" : "0", one ? "#b8f818" : "#00a800").setOrigin(0.5);
+      const bit = new PixelText(this, startX, this.enemyMid, one ? oneGlyph : zero, one ? "#b8f818" : "#00a800").setOrigin(0.5);
       this.tweens.add({
         targets: bit, x: KNIGHT_X + 10, y: GROUND_Y - 26 + (i % 2 ? -4 : 4), duration: 380, delay: i * 110,
         onComplete: () => {
@@ -163,7 +168,7 @@ class ArenaScene extends Phaser.Scene {
             if (i === 0) this.lunge(this.shield, -1, 3);
             return this.popup(KNIGHT_X + 4, KNIGHT_TOP - 6, "BLOCK", "#f8b800");
           }
-          if (!one) return this.popup(KNIGHT_X, KNIGHT_TOP - 6, "0", "#7c7c7c");
+          if (!one) return this.popup(KNIGHT_X, KNIGHT_TOP - 6, zero, "#7c7c7c");
           const dmg = e.bit_damage * (1 - this.fight.stats.armor);
           this.fight.bp -= dmg;
           this.flash(this.knight, null);
@@ -204,8 +209,8 @@ class ArenaScene extends Phaser.Scene {
   }
 
   dropCoin() {
-    const coin = this.add.image(ENEMY_X, ENEMY_MID, "coin").setScale(SCALE);
-    this.tweens.add({ targets: coin, y: ENEMY_MID - 30, duration: 250, yoyo: true, ease: "Quad.easeOut",
+    const coin = this.add.image(ENEMY_X, this.enemyMid, "coin").setScale(SCALE);
+    this.tweens.add({ targets: coin, y: this.enemyMid - 30, duration: 250, yoyo: true, ease: "Quad.easeOut",
       onComplete: () => this.tweens.add({ targets: coin, x: KNIGHT_X, y: GROUND_Y - 24, duration: 450,
         onComplete: () => {
           coin.destroy();
@@ -223,7 +228,7 @@ class ArenaScene extends Phaser.Scene {
 
   // Wrong answer: the chip smacks the knight and repairs itself. The server already applied both.
   smack(damage, heal) {
-    if (heal > 0) this.time.delayedCall(250, () => this.popup(ENEMY_X, ENEMY_MID - 22, `+${heal}`, "#58d854"));
+    if (heal > 0) this.time.delayedCall(250, () => this.popup(ENEMY_X, this.enemyMid - 22, `+${heal}`, "#58d854"));
     this.lunge(this.enemy, -1, 40);
     this.flash(this.knight, null);
     this.popup(KNIGHT_X, KNIGHT_TOP - 10, `-${damage} SMACK`, "#e45c10");
@@ -248,8 +253,15 @@ class ArenaScene extends Phaser.Scene {
     this.tweens.add({ targets: t, y: y - 14, alpha: 0, duration: 800, onComplete: () => t.destroy() });
   }
 
+  get enemyMid() { return GROUND_Y - (this.enemy.height * SCALE) / 2; }
+
   redraw() {
     const f = this.fight;
+    if (f.enemy.id !== this.enemyId) {
+      this.enemyId = f.enemy.id;
+      this.enemyPose = "idle";
+      this.enemy.setTexture(`${this.enemyId}_idle`);
+    }
     const gearKey = JSON.stringify(this.gear.gear);
     if (gearKey !== this.gearKey) {
       this.gearKey = gearKey;
