@@ -28,6 +28,13 @@ CREATE TABLE IF NOT EXISTS chapter (
     enemy     TEXT NOT NULL          -- enemy you fight with this chapter's questions
 );
 
+-- Generated enemies, one per chapter (gamify/scaling.py), rebuilt whenever books are loaded.
+CREATE TABLE IF NOT EXISTS enemy (
+    id          TEXT PRIMARY KEY,       -- '<book>-<chapter number>'
+    chapter_id  INTEGER NOT NULL REFERENCES chapter(id),
+    spec        TEXT NOT NULL           -- JSON: name, model, stats, ...
+);
+
 CREATE TABLE IF NOT EXISTS question (
     id           INTEGER PRIMARY KEY,
     key          TEXT NOT NULL UNIQUE,  -- stable id from the content file, e.g. 'ch04-01'

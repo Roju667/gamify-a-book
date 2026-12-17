@@ -14,7 +14,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from gamify import rules
+from gamify import rules, scaling
 
 CONTENT_DIR = Path(__file__).resolve().parent.parent / "content"
 KINDS = {"mc", "tf", "typed"}
@@ -74,6 +74,7 @@ def load_book(book_dir: Path) -> dict:
 def seed_book(conn: sqlite3.Connection, book_dir: Path) -> int:
     book = load_book(Path(book_dir))
     book_id, skill = book["id"], book["skill"]
+    enemies = scaling.plan(book_id, book["chapters"], book["settings"])
     with conn:
         conn.execute(
             "INSERT INTO skill (id, name) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name",
@@ -87,18 +88,23 @@ def seed_book(conn: sqlite3.Connection, book_dir: Path) -> int:
         )
         # Saves from before books existed: adopt this skill's chapters into the book.
         conn.execute("UPDATE chapter SET book_id = ? WHERE book_id IS NULL AND skill_id = ?", (book_id, skill["id"]))
-        for position, ch in enumerate(book["chapters"]):
+        for position, (ch, enemy) in enumerate(zip(book["chapters"], enemies)):
             conn.execute(
                 """INSERT INTO chapter (skill_id, book_id, position, number, title, enemy)
                    VALUES (?, ?, ?, ?, ?, ?)
                    ON CONFLICT(book_id, number) DO UPDATE SET
                        skill_id = excluded.skill_id, position = excluded.position,
                        title = excluded.title, enemy = excluded.enemy""",
-                (skill["id"], book_id, position, ch["number"], ch["title"], ch.get("enemy", "ram_chip")),
+                (skill["id"], book_id, position, ch["number"], ch["title"], enemy["id"]),
             )
             chapter_id = conn.execute(
                 "SELECT id FROM chapter WHERE book_id = ? AND number = ?", (book_id, ch["number"])
             ).fetchone()[0]
+            conn.execute(
+                "INSERT INTO enemy (id, chapter_id, spec) VALUES (?, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET chapter_id = excluded.chapter_id, spec = excluded.spec",
+                (enemy["id"], chapter_id, json.dumps(enemy)),
+            )
             for q in ch["questions"]:
                 key = f"{book_id}/{q['key']}"
                 # Saves from before books existed used bare keys: rename to keep the history.

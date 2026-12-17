@@ -4,7 +4,7 @@ when the chapter before it is mastered (the book's "mastery" setting)."""
 import json
 import sqlite3
 
-from gamify import rules
+from gamify import game, rules
 
 ORDER = "ORDER BY c.book_id, c.position, c.number"
 
@@ -53,7 +53,7 @@ def chapters(conn: sqlite3.Connection) -> list[dict]:
         first_of_book = r["book_id"] != prev_book
         out.append({
             **dict(r),
-            "enemy_name": rules.ENEMIES[r["enemy"]]["name"],
+            "enemy_name": (game.enemy(conn, r["enemy"]) or {}).get("name", "?"),
             "unlocked": first_of_book or prev_mastered,
             "mastery": m,
         })

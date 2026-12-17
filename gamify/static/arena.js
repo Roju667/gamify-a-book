@@ -25,8 +25,8 @@ class ArenaScene extends Phaser.Scene {
 
     this.knight = this.add.image(KNIGHT_X, GROUND_Y + 2, "knight_idle").setScale(SCALE);
     this.shield = this.add.image(KNIGHT_X + 10, GROUND_Y - 12, "shield").setOrigin(0.5, 1).setScale(SCALE);
-    this.enemyId = "ram_chip";
-    this.enemy = this.add.image(ENEMY_X, GROUND_Y + 2, "ram_chip_idle").setOrigin(0.5, 1).setScale(SCALE);
+    this.enemyId = null;
+    this.enemy = this.add.image(ENEMY_X, GROUND_Y + 2, "chip_idle").setOrigin(0.5, 1).setScale(SCALE);
     this.knight.homeX = KNIGHT_X;
     this.enemy.homeX = ENEMY_X;
     this.shield.homeX = this.shield.x;
@@ -51,7 +51,7 @@ class ArenaScene extends Phaser.Scene {
       if (this.knightPose === "idle") this.knight.setTexture(this.knight.texture.key === "knight_idle" ? "knight_bob" : "knight_idle");
     }});
     this.time.addEvent({ delay: 300, loop: true, callback: () => {
-      if (this.enemyPose === "fire") return;
+      if (this.enemyPose === "fire" || !this.enemyId) return;
       const idle = `${this.enemyId}_idle`;
       this.enemy.setTexture(this.enemy.texture.key === idle ? `${this.enemyId}_step` : idle);
     }});
@@ -258,6 +258,7 @@ class ArenaScene extends Phaser.Scene {
   redraw() {
     const f = this.fight;
     if (f.enemy.id !== this.enemyId) {
+      ensureEnemyTextures(this, this.spriteData, f.enemy);
       this.enemyId = f.enemy.id;
       this.enemyPose = "idle";
       this.enemy.setTexture(`${this.enemyId}_idle`);

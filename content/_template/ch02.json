@@ -1,0 +1,30 @@
+{
+  "questions": [
+    {
+      "key": "ch02-01",
+      "kind": "mc",
+      "prompt": "A multiple-choice question?",
+      "choices": ["Right answer", "Wrong", "Also wrong", "Still wrong"],
+      "answer": "Right answer",
+      "explanation": "One or two sentences on why, shown after every answer.",
+      "source_ref": "Section 1.1"
+    },
+    {
+      "key": "ch02-02",
+      "kind": "tf",
+      "prompt": "A statement that is true or false.",
+      "answer": "true",
+      "explanation": "Why it is true.",
+      "source_ref": "Section 1.2"
+    },
+    {
+      "key": "ch02-03",
+      "kind": "typed",
+      "prompt": "A question with a short typed answer: the ____.",
+      "answer": "term",
+      "accepted": ["the term", "terms"],
+      "explanation": "Typed answers ignore case and forgive one typo on words of 5+ letters.",
+      "source_ref": "Section 1.3"
+    }
+  ]
+}

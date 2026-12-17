@@ -3,7 +3,7 @@ import random
 
 import pytest
 
-from gamify import battle, content, db, rules
+from gamify import battle, content, db, game, rules
 
 
 @pytest.fixture
@@ -20,8 +20,8 @@ def right_answer(conn, s):
 
 def test_new_battle_starts_at_full_strength(conn):
     s = battle.state(conn)
-    assert s["enemy"]["id"] == "ram_chip"
-    assert s["enemy"]["hp"] == rules.ENEMIES["ram_chip"]["max_hp"]
+    assert s["enemy"]["id"] == "ostep-4" and s["enemy"]["name"] == "Rogue RAM Chip"
+    assert s["enemy"]["hp"] == game.enemy(conn, "ostep-4")["max_hp"]
     assert s["knight"]["bp"] == 20 and s["knight"]["buffs"] == []
     assert s["question"] is not None
 
@@ -64,7 +64,7 @@ def test_death_clears_buffs_but_keeps_question(conn):
     battle.snapshot(conn, 5, 10, 0)
     conn.execute("UPDATE battle SET buffs = ?", (json.dumps(["sharpen"]),))
     after = battle.death(conn)
-    assert after["enemy"]["hp"] == rules.ENEMIES["ram_chip"]["max_hp"]
+    assert after["enemy"]["hp"] == game.enemy(conn, "ostep-4")["max_hp"]
     assert after["knight"]["buffs"] == [] and after["knight"]["bp"] == 20
     assert after["deaths"] == 1
     assert after["question"]["id"] == s["question"]["id"]
@@ -84,7 +84,7 @@ def test_snapshot_is_clamped(conn):
 
 
 def unlock(conn):
-    conn.execute("UPDATE battle SET enemy_correct = ?", (rules.ENEMIES["ram_chip"]["answers_to_kill"],))
+    conn.execute("UPDATE battle SET enemy_correct = ?", (game.enemy(conn, "ostep-4")["answers_to_kill"],))
 
 
 def test_win_spawns_fresh_enemy_and_drops_gold(conn):
@@ -92,8 +92,8 @@ def test_win_spawns_fresh_enemy_and_drops_gold(conn):
     battle.snapshot(conn, 10, 4, 0)
     unlock(conn)
     s = battle.win(conn)
-    assert s["wins"] == 1 and s["enemy"]["hp"] == rules.ENEMIES["ram_chip"]["max_hp"]
-    assert s["player"]["gold"] == rules.ENEMIES["ram_chip"]["gold"]
+    assert s["wins"] == 1 and s["enemy"]["hp"] == game.enemy(conn, "ostep-4")["max_hp"]
+    assert s["player"]["gold"] == game.enemy(conn, "ostep-4")["gold"]
 
 
 def test_regen_scales_with_max_bp():
@@ -127,7 +127,7 @@ def test_correct_answers_count_across_knight_deaths(conn):
 
 def test_wrong_answer_repairs_enemy(conn):
     battle.state(conn)
-    max_hp = rules.ENEMIES["ram_chip"]["max_hp"]
+    max_hp = game.enemy(conn, "ostep-4")["max_hp"]
     battle.snapshot(conn, 20, 20, 0)
     s = battle.answer(conn, "definitely wrong")
     assert s["enemy"]["hp"] == 20 + round(max_hp * 0.2)

@@ -37,8 +37,8 @@ Art: sprites are palette-indexed pixel grids in `gamify/static/sprites.json`; th
 textures from them. `python tools/preview_sprites.py` renders them to a PNG sheet for review. The
 San Francisco backdrop is drawn in code in `gamify/static/background.js`.
 
-Tuning: change `gamify/rules.py`, then `python tools/balance_sim.py` to see how many correct
-answers a win takes.
+Tuning: change a book's settings or `gamify/rules.py`, then `python tools/balance_sim.py` to see
+how many correct answers each enemy takes.
 
 ## Test
 
@@ -48,10 +48,10 @@ pytest
 
 ## Content
 
-Questions live in `content/<book>/<chapter>.json` and are loaded into SQLite at startup. Edit a file
-and restart to update questions in place (matched on `key`). Kinds: `mc` (with `choices`), `tf`
-(`answer` is `"true"`/`"false"`), `typed` (optional `accepted` synonyms). Every question needs an
-`explanation`, shown after you answer.
+Each book is a folder in `content/`: a `book.json` manifest (title, skill, settings, chapter list)
+and one question file per chapter, loaded into SQLite at startup. Enemies are generated for each
+chapter and scale to the book's shape. To add a book, copy `content/_template/` and follow
+[docs/ADDING_A_BOOK.md](docs/ADDING_A_BOOK.md).
 
 ## Rules
 

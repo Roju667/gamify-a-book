@@ -77,3 +77,7 @@ def test_old_bare_keys_are_renamed_keeping_history(conn, tmp_path):
     content.seed_book(conn, folder)
     rows = conn.execute("SELECT q.key, COUNT(a.id) FROM question q LEFT JOIN answer_log a ON a.question_id = q.id GROUP BY q.id").fetchall()
     assert [tuple(r) for r in rows] == [("testbook/a-0", 1)]
+
+
+def test_template_is_a_valid_book(conn):
+    assert content.seed_book(conn, content.CONTENT_DIR / "_template") == 6

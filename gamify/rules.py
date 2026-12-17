@@ -41,35 +41,12 @@ BUFF_CARDS = [
 
 # Enemies, one per fight. An enemy repairs to full HP when the knight dies, so each life must be
 # won with that life's buffs; otherwise an idle knight wins by attrition without any answers.
-# Enemies attack in bursts of bits: each bit is a 0 (no damage) or a 1 (bit_damage).
-# An enemy cannot die until you have answered `answers_to_kill` questions correctly since it
-# spawned (its HP stops at 1), so even a fully geared knight has to study. A wrong answer
-# repairs it by `wrong_heal` of its max HP.
-# Ram chip: an unbuffed knight (20 BP) dies in ~15 s; a simulation needs ~8-10 correct answers to win.
-# Killing one drops `gold`.
-ENEMIES = {
-    "ram_chip": {
-        "name": "Rogue RAM Chip", "max_hp": 45, "attack_every_s": 1.5, "bits_per_attack": 4,
-        "one_chance": 0.5, "bit_damage": 1, "gold": 10, "answers_to_kill": 3, "wrong_heal": 0.20,
-    },
-    "cpu_core": {
-        "name": "Overclocked CPU", "max_hp": 300, "attack_every_s": 1.5, "bits_per_attack": 5,
-        "one_chance": 0.5, "bit_damage": 2, "gold": 20, "answers_to_kill": 3, "wrong_heal": 0.20,
-    },
-    "gpu_card": {
-        "name": "Rogue GPU", "max_hp": 620, "attack_every_s": 1.4, "bits_per_attack": 6,
-        "one_chance": 0.5, "bit_damage": 2, "gold": 30, "answers_to_kill": 4, "wrong_heal": 0.20,
-    },
-    "ram_chip_mk2": {
-        "name": "RAM Chip Mk II", "max_hp": 600, "attack_every_s": 1.3, "bits_per_attack": 6,
-        "one_chance": 0.55, "bit_damage": 3, "gold": 45, "answers_to_kill": 4, "wrong_heal": 0.20,
-    },
-    "ceo_synergy": {
-        "name": "CEO Chad Synergy", "max_hp": 1300, "attack_every_s": 1.3, "bits_per_attack": 8,
-        "one_chance": 0.5, "bit_damage": 3, "gold": 120, "answers_to_kill": 5, "wrong_heal": 0.20,
-        "glyphs": ["?", "$"],
-    },
-}
+# Enemies are generated per chapter by gamify/scaling.py from the book's shape; see the "enemies"
+# book setting below. They attack in bursts of bits: each bit is a 0 (no damage) or a 1
+# (bit_damage). An enemy cannot die until you have answered `answers_to_kill` questions correctly
+# since it spawned (its HP stops at 1). A wrong answer repairs it by `wrong_heal` of its max HP.
+ENEMY_MODELS = {"chip": "Rogue RAM Chip", "cpu": "Overclocked CPU", "gpu": "Rogue GPU"}
+BOSS_NAMES = ["CEO Chad Synergy", "CTO Brock Pivot", "CFO Tiffany Runway", "Chief Hype Officer Blaze Moonshot"]
 
 # Knight base timing, before Swift Boots.
 KNIGHT_ATTACK_EVERY_S = 1.5
@@ -126,6 +103,20 @@ DEFAULT_BOOK_SETTINGS = {
     # Mastering a chapter of n questions unlocks the next: at least answers_per_question * n
     # answers, `accuracy` over the last window_per_question * n, and every question right once.
     "mastery": {"answers_per_question": 5, "window_per_question": 2, "accuracy": 0.80},
+    # How enemies are generated. Their strength follows the knight you are expected to have on
+    # reaching each chapter (levels and gear earned by mastering the chapters before it).
+    "enemies": {
+        "models": ["chip", "cpu", "gpu"],  # rotated; each full rotation comes back as Mk II, Mk III...
+        "boss_every": 5,                   # every 5th chapter is a boss, unless chapters set "boss"
+        "difficulty": 1.0,                 # multiplies enemy HP
+        "seconds_to_ko": 15,               # an unbuffed knight with no answers survives about this long
+        "hp_factor": 65,                   # enemy HP = knight's damage per second x this
+        "boss_hp_multiplier": 1.6,
+        "answers_to_kill": [3, 6],         # the lock grows from the first value to the second
+        "gold": 10,                        # gold dropped in the first chapter...
+        "gold_growth": 1.5,                # ...multiplied by this each chapter
+        "wrong_heal": 0.20,
+    },
 }
 
 

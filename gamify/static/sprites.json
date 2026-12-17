@@ -438,33 +438,89 @@
       "......................"
     ]
   },
-  "enemies": {
-    "ram_chip": {
-      "model": "chip"
-    },
-    "cpu_core": {
-      "model": "cpu"
-    },
-    "gpu_card": {
-      "model": "gpu"
-    },
-    "ram_chip_mk2": {
-      "model": "chip",
+  "variants": [
+    {},
+    {
       "palette": {
         "e": "#d82800",
         "E": "#881400",
-        "l": "#f8b800"
+        "l": "#f8b800",
+        "x": "#fcbcb0",
+        "X": "#a84030",
+        "z": "#5c1414",
+        "N": "#882020",
+        "f": "#f8b800"
       },
       "top": [
-        "...kkkkkkkkkkkkkkkkkkkkkkkkkk...",
-        "...kqkqkqkqkqkqkqkqkqkqkqkqk...",
-        "...kqkqkqkqkqkqkqkqkqkqkqkqk...",
-        "...kQQQQQQQQQQQQQQQQQQQQQQQQk..."
+        "kkkkkkkkkkkkkkkkkkkk",
+        "kqkqkqkqkqkqkqkqkqqk",
+        "kqkqkqkqkqkqkqkqkqqk",
+        "kQQQQQQQQQQQQQQQQQQk"
       ]
     },
-    "ceo_synergy": {
-      "model": "ceo",
-      "scale": 1
+    {
+      "palette": {
+        "e": "#6844fc",
+        "E": "#2c1c88",
+        "l": "#fc74b4",
+        "x": "#d8c8fc",
+        "X": "#6c5cb0",
+        "z": "#2c1c58",
+        "N": "#4c3c88",
+        "f": "#fc74b4"
+      },
+      "top": [
+        "..krk........krk..",
+        "...k..........k...",
+        "...k..........k...",
+        "...k..........k..."
+      ]
+    },
+    {
+      "palette": {
+        "e": "#c88400",
+        "E": "#7c4c00",
+        "l": "#fcfcb8",
+        "x": "#fcd8a8",
+        "X": "#c88400",
+        "z": "#584000",
+        "N": "#7c5c00",
+        "f": "#fcfcfc"
+      },
+      "top": [
+        "k....kk....k",
+        "kg..kggk..gk",
+        "kggkggggkggk",
+        "kgrggaaggrgk",
+        "kkkkkkkkkkkk"
+      ]
     }
-  }
+  ],
+  "boss_variants": [
+    {},
+    {
+      "palette": {
+        "v": "#a80020",
+        "V": "#680018",
+        "f": "#fcfcfc",
+        "B": "#f8b800"
+      }
+    },
+    {
+      "palette": {
+        "v": "#202020",
+        "V": "#000000",
+        "f": "#00a800",
+        "B": "#7c7c7c"
+      }
+    },
+    {
+      "palette": {
+        "v": "#6844fc",
+        "V": "#2c1c88",
+        "f": "#f8b800",
+        "B": "#e45c10"
+      }
+    }
+  ]
 }

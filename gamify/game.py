@@ -90,6 +90,11 @@ def _grant(conn: sqlite3.Connection, xp: int, gold: int) -> int:
     return gained
 
 
+def enemy(conn: sqlite3.Connection, enemy_id: str) -> dict | None:
+    row = conn.execute("SELECT spec FROM enemy WHERE id = ?", (enemy_id,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+
 def gear(conn: sqlite3.Connection) -> dict[str, int]:
     return {r["slot"]: r["tier"] for r in conn.execute("SELECT slot, tier FROM gear")}
 

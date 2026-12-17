@@ -26,6 +26,10 @@ def _first_chapter(conn: sqlite3.Connection) -> sqlite3.Row:
     return row
 
 
+def _enemy(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
+    return game.enemy(conn, row["enemy"])
+
+
 def _ensure(conn: sqlite3.Connection, rng: random.Random) -> sqlite3.Row:
     if _row(conn) is None:
         chapter = _first_chapter(conn)
@@ -33,9 +37,16 @@ def _ensure(conn: sqlite3.Connection, rng: random.Random) -> sqlite3.Row:
         with conn:
             conn.execute(
                 "INSERT INTO battle (id, chapter_id, enemy, enemy_hp, knight_bp) VALUES (1, ?, ?, ?, ?)",
-                (chapter["id"], chapter["enemy"], rules.ENEMIES[chapter["enemy"]]["max_hp"], player["max_bp"]),
+                (chapter["id"], chapter["enemy"], game.enemy(conn, chapter["enemy"])["max_hp"], player["max_bp"]),
             )
     row = _row(conn)
+    chapter_enemy = conn.execute("SELECT enemy FROM chapter WHERE id = ?", (row["chapter_id"],)).fetchone()
+    if chapter_enemy and chapter_enemy[0] != row["enemy"]:
+        # The book's enemies were regenerated (or this save predates generated enemies): fight the
+        # chapter's current enemy, fresh.
+        with conn:
+            _update(conn, enemy=chapter_enemy[0], enemy_hp=game.enemy(conn, chapter_enemy[0])["max_hp"])
+        row = _row(conn)
     if row["question_id"] is None:
         q = game.next_question(conn, row["chapter_id"], rng)
         with conn:
@@ -55,14 +66,14 @@ def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
     buffs = json.loads(row["buffs"])
     cards = {c["id"]: c for c in rules.BUFF_CARDS}
     q = conn.execute("SELECT * FROM question WHERE id = ?", (row["question_id"],)).fetchone()
+    enemy = _enemy(conn, row)
     return {
         "chapter_id": row["chapter_id"],
         "chapters": progress.chapters(conn),
         "enemy": {
-            "id": row["enemy"],
-            **rules.ENEMIES[row["enemy"]],
+            **{k: v for k, v in enemy.items() if k != "arrival"},
             "hp": row["enemy_hp"],
-            "locks_left": max(0, rules.ENEMIES[row["enemy"]]["answers_to_kill"] - row["enemy_correct"]),
+            "locks_left": max(0, enemy["answers_to_kill"] - row["enemy_correct"]),
         },
         "knight": {"bp": row["knight_bp"], "block_left": row["block_left"], "buffs": buffs,
                    "stats": rules.battle_stats(player, buffs)},
@@ -82,7 +93,7 @@ def snapshot(conn: sqlite3.Connection, knight_bp: int, enemy_hp: int, block_left
     """Save the browser's view of the fight. Values are clamped to legal ranges."""
     row = _ensure(conn, random)
     max_bp = game.player(conn)["max_bp"]
-    max_hp = rules.ENEMIES[row["enemy"]]["max_hp"]
+    max_hp = _enemy(conn, row)["max_hp"]
     with conn:
         _update(
             conn,
@@ -99,7 +110,7 @@ def _die(conn: sqlite3.Connection) -> None:
     row = _row(conn)
     _update(
         conn,
-        enemy_hp=rules.ENEMIES[row["enemy"]]["max_hp"],
+        enemy_hp=_enemy(conn, row)["max_hp"],
         knight_bp=game.player(conn)["max_bp"],
         buffs="[]",
         block_left=0,
@@ -117,7 +128,7 @@ def death(conn: sqlite3.Connection) -> dict:
 def win(conn: sqlite3.Connection) -> dict:
     """The enemy falls, drops its gold, and a fresh one spawns: an endless line to farm."""
     row = _ensure(conn, random)
-    enemy = rules.ENEMIES[row["enemy"]]
+    enemy = _enemy(conn, row)
     if row["enemy_correct"] < enemy["answers_to_kill"]:
         raise BattleError("the enemy is still locked: answer more questions")
     with conn:
@@ -143,7 +154,7 @@ def answer(conn: sqlite3.Connection, given: str, rng: random.Random = random) ->
             last_result=json.dumps({k: result[k] for k in
                                     ("correct", "answer", "explanation", "source_ref", "reward", "levels_gained")}),
         )
-        enemy = rules.ENEMIES[row["enemy"]]
+        enemy = _enemy(conn, row)
         if result["correct"]:
             _update(conn, enemy_correct=row["enemy_correct"] + 1)
             if result["levels_gained"]:  # level-up raises max BP; top the knight up by the gain
@@ -209,7 +220,7 @@ def switch_chapter(conn: sqlite3.Connection, chapter_id: int, rng: random.Random
             conn,
             chapter_id=chapter_id,
             enemy=enemy,
-            enemy_hp=rules.ENEMIES[enemy]["max_hp"],
+            enemy_hp=game.enemy(conn, enemy)["max_hp"],
             enemy_correct=0,
             question_id=q["id"] if q else None,
             buff_offers="[]",

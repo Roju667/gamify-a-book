@@ -1,4 +1,5 @@
 {
+  "id": "ostep",
   "title": "Operating Systems: Three Easy Pieces",
   "skill": {
     "id": "os",
@@ -9,32 +10,27 @@
     {
       "number": 4,
       "title": "The Abstraction: The Process",
-      "file": "ch04_process.json",
-      "enemy": "ram_chip"
+      "file": "ch04_process.json"
     },
     {
       "number": 5,
       "title": "Interlude: Process API",
-      "file": "ch05_process_api.json",
-      "enemy": "cpu_core"
+      "file": "ch05_process_api.json"
     },
     {
       "number": 6,
       "title": "Mechanism: Limited Direct Execution",
-      "file": "ch06_limited_direct_execution.json",
-      "enemy": "gpu_card"
+      "file": "ch06_limited_direct_execution.json"
     },
     {
       "number": 7,
       "title": "Scheduling: Introduction",
-      "file": "ch07_scheduling_intro.json",
-      "enemy": "ram_chip_mk2"
+      "file": "ch07_scheduling_intro.json"
     },
     {
       "number": 8,
       "title": "Scheduling: The Multi-Level Feedback Queue",
       "file": "ch08_mlfq.json",
-      "enemy": "ceo_synergy",
       "boss": true
     }
   ]

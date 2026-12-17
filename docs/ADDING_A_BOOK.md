@@ -1,0 +1,84 @@
+# Adding a book
+
+A book is a folder in `content/`. Copy `content/_template/` to `content/<your-book>/`, edit it,
+and restart the server. Folders whose name starts with `_` are ignored.
+
+```
+content/<your-book>/
+  book.json     title, skill, settings, chapter list (in play order)
+  ch01.json     {"questions": [...]}
+  ch02.json
+  ...
+```
+
+## book.json
+
+| Field | Meaning |
+|---|---|
+| `id` | Short id, defaults to the folder name. Prefixes question keys and enemy ids. |
+| `title` | Shown in the game. |
+| `skill` | `{"id", "name"}`: the skill this book trains. Two books can share a skill. |
+| `chapters` | In play order: `number`, `title`, `file`, optional `boss: true`, optional `enemy` overrides. |
+| `settings` | Any of the defaults below; leave out what you don't change. |
+
+The first chapter of every book is open; each later one opens when the one before it is mastered.
+
+## Settings (defaults in `gamify/rules.py`, `DEFAULT_BOOK_SETTINGS`)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `questions_per_chapter` | 20 | Guideline for writing or generating chapter files. Any count works: mastery and enemies scale to the real number. |
+| `mastery.answers_per_question` | 5 | A chapter of n questions needs at least 5n answers... |
+| `mastery.window_per_question` | 2 | ...with `accuracy` over your last 2n answers... |
+| `mastery.accuracy` | 0.8 | ...and every question answered right at least once. |
+| `enemies.models` | chip, cpu, gpu | Enemy models in rotation; each full rotation returns as Mk II, Mk III... |
+| `enemies.boss_every` | 5 | Every 5th chapter is a boss, unless some chapter sets `"boss"` (then only those are). |
+| `enemies.difficulty` | 1.0 | Multiplies enemy HP. |
+| `enemies.seconds_to_ko` | 15 | An unbuffed knight that answers nothing survives about this long. |
+| `enemies.hp_factor` | 65 | Enemy HP = knight's damage per second × this. |
+| `enemies.boss_hp_multiplier` | 1.6 | Extra HP for bosses. |
+| `enemies.answers_to_kill` | [3, 6] | The lock (correct answers needed before an enemy can die) grows from 3 to 6 across the book. Bosses +1. |
+| `enemies.gold`, `gold_growth` | 10, 1.5 | Gold per kill in the first chapter, multiplied by 1.5 each chapter. Bosses ×3. |
+| `enemies.wrong_heal` | 0.2 | A wrong answer repairs the enemy by 20% of max HP. |
+
+### How enemies scale
+
+`gamify/scaling.py` predicts the knight you will have on reaching each chapter: it assumes you
+mastered every chapter before it (so it knows how many answers you gave, the XP and gold they
+earned by question type, your level, and the gear you bought with the cheapest-first habit),
+then builds the chapter's enemy against that knight. Longer chapters mean more answers, a
+stronger knight, and stronger enemies after them.
+
+Check a book with the simulator; most enemies should take ~8-12 correct answers at 80%:
+
+```bash
+python tools/balance_sim.py <your-book>
+```
+
+To override an enemy, add fields to its chapter entry, e.g.
+`"enemy": {"name": "Packet Storm", "model": "gpu", "max_hp": 900}`.
+
+## Question files
+
+Each question needs a `key` unique within the book (e.g. `ch03-07`), a `kind`, a `prompt`,
+an `answer` and an `explanation`; `source_ref` (a section) is optional but helps. Kinds:
+
+- `mc`: four `choices`, `answer` must be one of them exactly.
+- `tf`: `answer` is `"true"` or `"false"`.
+- `typed`: a short answer; add synonyms in `accepted`. Case is ignored and one typo is forgiven
+  on words of 5+ letters, so keep answers to a word or two.
+
+Keep keys stable: your progress per question is tied to them. Editing a question's text keeps
+its history; changing its key starts it fresh.
+
+## Drafting a chapter with an AI assistant
+
+Paste the chapter text (or your notes) after this prompt, then review every question before
+adding the file; the game will teach you whatever the file says.
+
+> Write {N} quiz questions on the chapter below as JSON: `{"questions": [...]}`. Mix about 45%
+> multiple choice (`"kind": "mc"`, 4 `choices`, `answer` exactly one of them), 25% true/false
+> (`"kind": "tf"`, `answer` `"true"` or `"false"`) and 30% short typed answers (`"kind": "typed"`,
+> a one- or two-word `answer`, synonyms in `accepted`). Give each a `key` like `ch{NN}-01`, a
+> one- or two-sentence `explanation` and a `source_ref` naming the section. Test understanding
+> of the chapter's key ideas, not trivia; paraphrase rather than quote. Output only the JSON.

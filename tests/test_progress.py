@@ -1,7 +1,7 @@
 import pytest
 
 from conftest import make_book, tf_questions
-from gamify import battle, content, db, progress, rules
+from gamify import battle, content, db, game, progress
 
 
 @pytest.fixture
@@ -65,7 +65,9 @@ def test_switching_needs_unlock_and_spawns_fresh_enemy(conn):
     conn.execute("UPDATE battle SET enemy_hp = 5, enemy_correct = 2, buffs = '[\"sharpen\"]'")
     s = battle.switch_chapter(conn, second)
     assert s["chapter_id"] == second
-    assert s["enemy"]["hp"] == rules.ENEMIES["ram_chip"]["max_hp"] and s["enemy"]["locks_left"] == 3
+    enemy = game.enemy(conn, "testbook-2")
+    assert s["enemy"]["id"] == "testbook-2"
+    assert s["enemy"]["hp"] == enemy["max_hp"] and s["enemy"]["locks_left"] == enemy["answers_to_kill"]
     assert s["knight"]["buffs"] == ["sharpen"]
     q_chapter = conn.execute("SELECT chapter_id FROM question WHERE id = ?", (s["question"]["id"],)).fetchone()[0]
     assert q_chapter == second

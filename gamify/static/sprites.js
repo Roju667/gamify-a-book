@@ -28,7 +28,8 @@ function allSprites(data) {
   return { ...data.sprites, knight_bob: bob(data.sprites.knight_idle) };
 }
 
-// An enemy is a model's frames, optionally recoloured, with extra rows (e.g. a heatsink) on top.
+// Enemies are generated per chapter: a model (chip, cpu, gpu, ceo) in a variant style (Mk II
+// recolour + heatsink, ...). Their textures are built the first time an enemy appears.
 const ENEMY_FRAMES = ["idle", "step", "fire"];
 
 function buildSprites(scene, data) {
@@ -36,16 +37,27 @@ function buildSprites(scene, data) {
     paintTexture(scene, name, rows, (ch) => data.palette[ch]);
     paintTexture(scene, `${name}_flash`, rows, () => "#fcfcfc");
   }
-  for (const [id, spec] of Object.entries(data.enemies)) {
-    const palette = { ...data.palette, ...(spec.palette || {}) };
-    for (const frame of ENEMY_FRAMES) {
-      const body = data.sprites[`${spec.model}_${frame}`];
-      const top = spec.top || [];
-      const width = Math.max(...[...top, ...body].map((r) => r.length));
-      const rows = [...top, ...body].map((r) => r.padEnd(width, "."));
-      paintTexture(scene, `${id}_${frame}`, rows, (ch) => palette[ch]);
-      paintTexture(scene, `${id}_${frame}_flash`, rows, () => "#fcfcfc");
-    }
+}
+
+function enemyStyle(data, enemy) {
+  const list = enemy.boss ? data.boss_variants : data.variants;
+  return list[enemy.variant % list.length];
+}
+
+function ensureEnemyTextures(scene, data, enemy) {
+  if (scene.textures.exists(`${enemy.id}_idle`)) return;
+  const style = enemyStyle(data, enemy);
+  const palette = { ...data.palette, ...(style.palette || {}) };
+  for (const frame of ENEMY_FRAMES) {
+    const body = data.sprites[`${enemy.model}_${frame}`];
+    const bodyW = Math.max(...body.map((r) => r.length));
+    const top = style.top || [];
+    const topW = top.length ? top[0].length : 0;
+    const pad = ".".repeat(Math.max(0, Math.floor((bodyW - topW) / 2)));
+    const width = Math.max(bodyW, topW);
+    const rows = [...top.map((r) => pad + r), ...body].map((r) => r.padEnd(width, "."));
+    paintTexture(scene, `${enemy.id}_${frame}`, rows, (ch) => palette[ch]);
+    paintTexture(scene, `${enemy.id}_${frame}_flash`, rows, () => "#fcfcfc");
   }
 }
 
