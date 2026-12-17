@@ -81,7 +81,7 @@ def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
                    "stats": rules.battle_stats(player, buffs)},
         "buff_offers": [cards[c] for c in json.loads(row["buff_offers"])],
         "buff_catalog": rules.BUFF_CARDS,
-        "question": game.public_question(q) if q else None,
+        "question": game.public_question(conn, q) if q else None,
         "last_result": json.loads(row["last_result"]) if row["last_result"] else None,
         "deaths": row["deaths"],
         "wins": row["wins"],

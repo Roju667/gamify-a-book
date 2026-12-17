@@ -21,13 +21,19 @@ def last_question_id(conn: sqlite3.Connection) -> int | None:
     return row[0] if row else None
 
 
-def public_question(row: sqlite3.Row) -> dict:
-    """What the browser may see: no answer, no explanation."""
+def public_question(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
+    """What the browser may see: no answer, no explanation. Choices are shuffled so the right
+    one's position teaches nothing; the order is stable across reloads and changes each time
+    the question comes back."""
+    choices = json.loads(row["choices"]) if row["choices"] else None
+    if choices:
+        asked = conn.execute("SELECT COUNT(*) FROM answer_log WHERE question_id = ?", (row["id"],)).fetchone()[0]
+        random.Random(f"{row['id']}:{asked}").shuffle(choices)
     return {
         "id": row["id"],
         "kind": row["kind"],
         "prompt": row["prompt"],
-        "choices": json.loads(row["choices"]) if row["choices"] else None,
+        "choices": choices,
         "source_ref": row["source_ref"],
     }
 
@@ -57,7 +63,7 @@ def next_question(conn: sqlite3.Connection, chapter_id: int, rng: random.Random 
         return (0, 0 if r["streak"] == 0 else 2, r["due_turn"])
 
     best = min(rank(r) for r in rows)
-    return public_question(rng.choice([r for r in rows if rank(r) == best]))
+    return public_question(conn, rng.choice([r for r in rows if rank(r) == best]))
 
 
 def _schedule(conn: sqlite3.Connection, question_id: int, correct: bool, turn: int) -> None:

@@ -88,3 +88,16 @@ def test_sees_every_question_before_repeating_when_all_right(conn):
         seen.append(q["id"])
         game.answer(conn, q["id"], question_by_id(conn, q["id"])["answer"])
     assert len(set(seen)) == 20
+
+
+def test_choices_are_shuffled_stably_and_reshuffled_when_asked_again(conn):
+    rows = conn.execute("SELECT * FROM question WHERE kind = 'mc' AND key LIKE 'ostep/ch08-%'").fetchall()
+    first = [game.public_question(conn, r)["choices"] for r in rows]
+    assert first == [game.public_question(conn, r)["choices"] for r in rows]  # same on reload
+    positions = {c.index(r["answer"]) for c, r in zip(first, rows)}
+    assert len(positions) > 1  # the file puts every answer first; the player doesn't see that
+    for r in rows:
+        game.answer(conn, r["id"], r["answer"], random.Random(0))
+    again = [game.public_question(conn, r)["choices"] for r in rows]
+    assert again != first
+    assert all(sorted(a) == sorted(b) for a, b in zip(again, first))
