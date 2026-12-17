@@ -111,7 +111,11 @@ DEFAULT_BOOK_SETTINGS = {
         "difficulty": 1.0,                 # multiplies enemy HP
         "seconds_to_ko": 15,               # an unbuffed knight with no answers survives about this long
         "hp_factor": 65,                   # enemy HP = knight's damage per second x this
-        "boss_hp_multiplier": 1.6,
+        "boss_hp_multiplier": 1.2,
+        # Bosses summon a minion (one of the book's two latest regular enemies) when their HP
+        # first drops to each fraction below. While it lives, the boss can't be hurt.
+        "boss_summon_at": [0.66, 0.33],
+        "minion_hp_fraction": 0.12,        # of the boss's max HP
         "answers_to_kill": [3, 6],         # the lock grows from the first value to the second
         "gold": 10,                        # gold dropped in the first chapter...
         "gold_growth": 1.5,                # ...multiplied by this each chapter

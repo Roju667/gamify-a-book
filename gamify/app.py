@@ -21,6 +21,7 @@ class SnapshotIn(BaseModel):
     knight_bp: int
     enemy_hp: int
     block_left: int
+    minion_hp: int | None = None
 
 
 class BuffIn(BaseModel):
@@ -73,7 +74,7 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
 
     @app.put("/api/battle/snapshot")
     def battle_snapshot(body: SnapshotIn) -> dict:
-        return guarded(battle.snapshot, conn, body.knight_bp, body.enemy_hp, body.block_left)
+        return guarded(battle.snapshot, conn, body.knight_bp, body.enemy_hp, body.block_left, body.minion_hp)
 
     @app.post("/api/battle/answer")
     def battle_answer(body: AnswerIn) -> dict:
@@ -90,6 +91,14 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
     @app.post("/api/shop/buy")
     def shop_buy(body: BuyIn) -> dict:
         return guarded(battle.buy, conn, body.slot)
+
+    @app.post("/api/battle/summon")
+    def battle_summon() -> dict:
+        return guarded(battle.summon, conn)
+
+    @app.post("/api/battle/minion_down")
+    def battle_minion_down() -> dict:
+        return guarded(battle.minion_down, conn)
 
     @app.post("/api/battle/death")
     def battle_death() -> dict:

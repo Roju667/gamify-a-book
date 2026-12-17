@@ -32,10 +32,11 @@ def plan_for(shape):
 
 @pytest.mark.parametrize("shape", SHAPES)
 def test_every_enemy_takes_a_sensible_number_of_answers(shape):
+    """At 80% accuracy: regular enemies 6-14 correct answers, bosses (with summons) up to 16."""
     for enemy in plan_for(shape):
-        r = simulate.summary(enemy, enemy["arrival"], 0.8, fights=25)
+        r = simulate.summary(enemy, enemy["arrival"], 0.8, fights=40)
         assert r["win_rate"] >= 0.9, enemy["name"]
-        assert 6 <= r["correct"] <= 15, (enemy["name"], r)
+        assert 6 <= r["correct"] <= (16 if enemy["boss"] else 14), (enemy["name"], r)
 
 
 @pytest.mark.parametrize("shape", SHAPES)
@@ -73,3 +74,10 @@ def test_more_questions_per_chapter_means_stronger_later_enemies():
     big = scaling.plan("f", *fake_book(4, 40))
     assert big[3]["arrival"]["level"] > small[3]["arrival"]["level"]
     assert big[3]["max_hp"] > small[3]["max_hp"]
+
+
+def test_bosses_summon_the_latest_regular_enemies():
+    specs = plan_for("ostep")
+    boss = specs[-1]
+    assert [m["name"] for m in boss["summons"]["minions"]] == ["Rogue GPU", "Rogue RAM Chip Mk II"]
+    assert all(m["max_hp"] < boss["max_hp"] for m in boss["summons"]["minions"])

@@ -26,6 +26,8 @@ const api = (() => {
     pickBuff: (cardId) => call("POST", "/api/battle/buff", { card_id: cardId }),
     chapter: (id) => call("POST", "/api/battle/chapter", { chapter_id: id }),
     buy: (slot) => call("POST", "/api/shop/buy", { slot }),
+    summon: () => call("POST", "/api/battle/summon"),
+    minionDown: () => call("POST", "/api/battle/minion_down"),
     death: () => call("POST", "/api/battle/death"),
     win: () => call("POST", "/api/battle/win"),
   };

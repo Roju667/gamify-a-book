@@ -74,7 +74,9 @@ def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
             **{k: v for k, v in enemy.items() if k != "arrival"},
             "hp": row["enemy_hp"],
             "locks_left": max(0, enemy["answers_to_kill"] - row["enemy_correct"]),
+            "summons_done": row["summons_done"],
         },
+        "minion": {**json.loads(row["minion"]), "hp": row["minion_hp"]} if row["minion"] else None,
         "knight": {"bp": row["knight_bp"], "block_left": row["block_left"], "buffs": buffs,
                    "stats": rules.battle_stats(player, buffs)},
         "buff_offers": [cards[c] for c in json.loads(row["buff_offers"])],
@@ -89,9 +91,13 @@ def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
     }
 
 
-def snapshot(conn: sqlite3.Connection, knight_bp: int, enemy_hp: int, block_left: int) -> dict:
+def snapshot(conn: sqlite3.Connection, knight_bp: int, enemy_hp: int, block_left: int,
+             minion_hp: int | None = None) -> dict:
     """Save the browser's view of the fight. Values are clamped to legal ranges."""
     row = _ensure(conn, random)
+    if row["minion"] and minion_hp is not None:
+        with conn:
+            _update(conn, minion_hp=max(1, min(minion_hp, json.loads(row["minion"])["max_hp"])))
     max_bp = game.player(conn)["max_bp"]
     max_hp = _enemy(conn, row)["max_hp"]
     with conn:
@@ -114,6 +120,9 @@ def _die(conn: sqlite3.Connection) -> None:
         knight_bp=game.player(conn)["max_bp"],
         buffs="[]",
         block_left=0,
+        minion=None,
+        minion_hp=0,
+        summons_done=0,
         deaths=row["deaths"] + 1,
     )
 
@@ -131,9 +140,11 @@ def win(conn: sqlite3.Connection) -> dict:
     enemy = _enemy(conn, row)
     if row["enemy_correct"] < enemy["answers_to_kill"]:
         raise BattleError("the enemy is still locked: answer more questions")
+    if row["minion"]:
+        raise BattleError("the boss is shielded by its minion")
     with conn:
         conn.execute("UPDATE player SET gold = gold + ? WHERE id = 1", (enemy["gold"],))
-        _update(conn, enemy_hp=enemy["max_hp"], enemy_correct=0, wins=row["wins"] + 1)
+        _update(conn, enemy_hp=enemy["max_hp"], enemy_correct=0, summons_done=0, wins=row["wins"] + 1)
     return state(conn)
 
 
@@ -222,8 +233,42 @@ def switch_chapter(conn: sqlite3.Connection, chapter_id: int, rng: random.Random
             enemy=enemy,
             enemy_hp=game.enemy(conn, enemy)["max_hp"],
             enemy_correct=0,
+            minion=None,
+            minion_hp=0,
+            summons_done=0,
             question_id=q["id"] if q else None,
             buff_offers="[]",
             last_result=None,
         )
     return state(conn, rng)
+
+
+def summon(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
+    """The boss calls a minion, once per threshold in its "summons" as its HP drops."""
+    row = _ensure(conn, rng)
+    enemy = _enemy(conn, row)
+    plan = enemy.get("summons")
+    if not plan:
+        raise BattleError("this enemy does not summon")
+    if row["minion"]:
+        raise BattleError("a minion is already fighting")
+    done = row["summons_done"]
+    if done >= len(plan["at"]):
+        raise BattleError("no summons left")
+    if row["enemy_hp"] > plan["at"][done] * enemy["max_hp"]:
+        raise BattleError("the boss is not hurt enough to summon")
+    minion = rng.choice(plan["minions"])
+    with conn:
+        _update(conn, minion=json.dumps(minion), minion_hp=minion["max_hp"], summons_done=done + 1)
+    return state(conn, rng)
+
+
+def minion_down(conn: sqlite3.Connection) -> dict:
+    row = _ensure(conn, random)
+    if not row["minion"]:
+        raise BattleError("no minion to defeat")
+    gold = json.loads(row["minion"])["gold"]
+    with conn:
+        conn.execute("UPDATE player SET gold = gold + ? WHERE id = 1", (gold,))
+        _update(conn, minion=None, minion_hp=0)
+    return state(conn)

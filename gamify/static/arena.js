@@ -1,7 +1,7 @@
 // The real-time fight, drawn in Phaser at NES resolution (256x224) and scaled up with crisp pixels.
 
 const W = 256, H = 224, GROUND_Y = 176;
-const KNIGHT_X = 60, ENEMY_X = 176, SCALE = 2;
+const KNIGHT_X = 60, ENEMY_X = 176, MINION_X = 124, SCALE = 2, MINION_SCALE = 1.5;
 const KNIGHT_TOP = GROUND_Y - 24 * SCALE;
 
 class ArenaScene extends Phaser.Scene {
@@ -10,7 +10,8 @@ class ArenaScene extends Phaser.Scene {
     this.fight = null;      // live numbers, see apply()
     this.paused = true;     // stopped while a death or win is being stored
     this.finishing = false; // a death or win animation is playing; it must be stored before we resume
-    this.events_ = { death: () => {}, win: () => {} };
+    this.events_ = { death: () => {}, win: () => {}, summon: () => {}, minionDown: () => {} };
+    this.summoning = false; // a boss summon request is on its way to the server
   }
 
   preload() {
@@ -29,6 +30,12 @@ class ArenaScene extends Phaser.Scene {
     this.enemy = this.add.image(ENEMY_X, GROUND_Y + 2, "chip_idle").setOrigin(0.5, 1).setScale(SCALE);
     this.knight.homeX = KNIGHT_X;
     this.enemy.homeX = ENEMY_X;
+    this.minionSprite = this.add.image(MINION_X, GROUND_Y + 2, "chip_idle").setOrigin(0.5, 1)
+      .setScale(MINION_SCALE).setVisible(false);
+    this.minionSprite.homeX = MINION_X;
+    this.minionId = null;
+    this.minionBarBg = this.add.rectangle(MINION_X - 20, 0, 40, 4, 0x000000).setOrigin(0).setVisible(false);
+    this.minionBar = this.add.rectangle(MINION_X - 19, 0, 38, 2, 0xe45c10).setOrigin(0).setVisible(false);
     this.shield.homeX = this.shield.x;
     // Knight frames are wider than his body (room for the sword); shift so his body sits at KNIGHT_X.
     this.knight.setDisplayOrigin(10, this.knight.height);
@@ -51,6 +58,10 @@ class ArenaScene extends Phaser.Scene {
       if (this.knightPose === "idle") this.knight.setTexture(this.knight.texture.key === "knight_idle" ? "knight_bob" : "knight_idle");
     }});
     this.time.addEvent({ delay: 300, loop: true, callback: () => {
+      if (this.minionId && this.minionSprite.visible && !this.minionSprite.texture.key.includes("_fire")) {
+        const idle = `${this.minionId}_idle`;
+        this.minionSprite.setTexture(this.minionSprite.texture.key === idle ? `${this.minionId}_step` : idle);
+      }
       if (this.enemyPose === "fire" || !this.enemyId) return;
       const idle = `${this.enemyId}_idle`;
       this.enemy.setTexture(this.enemy.texture.key === idle ? `${this.enemyId}_step` : idle);
@@ -76,9 +87,12 @@ class ArenaScene extends Phaser.Scene {
       blockLeft: state.knight.block_left,
       stats: s,
       enemy: { ...state.enemy },
+      minion: state.minion ? { ...state.minion } : null,
       knightTimer: this.fight ? this.fight.knightTimer : s.attack_every_s,
       enemyTimer: this.fight ? this.fight.enemyTimer : state.enemy.attack_every_s,
+      minionTimer: this.fight && this.fight.minion ? this.fight.minionTimer : 1.0,
     };
+    this.summoning = false;
     this.paused = this.finishing;
     if (this.knight) this.redraw();
   }
@@ -89,6 +103,7 @@ class ArenaScene extends Phaser.Scene {
       knight_bp: Math.max(1, Math.ceil(this.fight.bp)),
       enemy_hp: Math.max(1, Math.ceil(this.fight.enemy.hp)),
       block_left: this.fight.blockLeft,
+      minion_hp: this.fight.minion ? Math.max(1, Math.ceil(this.fight.minion.hp)) : null,
     };
   }
 
@@ -108,7 +123,25 @@ class ArenaScene extends Phaser.Scene {
     f.enemyTimer -= dt;
     if (f.enemyTimer <= 0 && f.enemy.hp > 0) {
       f.enemyTimer += f.enemy.attack_every_s;
-      this.enemyBurst();
+      this.burst(f.enemy, this.enemy, this.enemyId, SCALE, () => (this.enemyPose = "fire"), () => (this.enemyPose = "idle"));
+    }
+
+    if (f.minion) {
+      f.minionTimer -= dt;
+      if (f.minionTimer <= 0) {
+        f.minionTimer += f.minion.attack_every_s;
+        this.burst(f.minion, this.minionSprite, this.minionId, MINION_SCALE, () => {}, () => {});
+      }
+    }
+
+    // A boss calls a minion when its HP first drops to each summon threshold.
+    const plan = f.enemy.summons;
+    if (plan && !f.minion && !this.summoning && f.enemy.summons_done < plan.at.length
+        && f.enemy.hp <= plan.at[f.enemy.summons_done] * f.enemy.max_hp) {
+      this.summoning = true;
+      this.banner.setText(`${f.enemy.name} calls for backup!`);
+      this.time.delayedCall(1500, () => this.banner.text.endsWith("backup!") && this.banner.setText(""));
+      this.events_.summon();
     }
 
     if (f.enemy.hp <= 0) return this.finish("win");
@@ -126,8 +159,11 @@ class ArenaScene extends Phaser.Scene {
       this.lunge(this.knight, 1, 8);
       const crit = Math.random() < f.stats.crit;
       const dmg = Math.round(f.stats.atk * (crit ? 2 : 1) * 10) / 10;
+      if (f.minion) return this.hitMinion(dmg, crit);
       this.flash(this.enemy, "chip");
-      if (f.enemy.locks_left > 0 && f.enemy.hp - dmg < 1) {
+      if (this.summoning && f.enemy.hp - dmg < 1) {
+        f.enemy.hp = 1; // its backup is on the way
+      } else if (f.enemy.locks_left > 0 && f.enemy.hp - dmg < 1) {
         // Locked: it cannot drop below 1 HP until enough questions are answered.
         f.enemy.hp = 1;
         this.popup(ENEMY_X, this.enemyMid - 22, "LOCKED", "#f83800");
@@ -139,26 +175,49 @@ class ArenaScene extends Phaser.Scene {
         f.enemy.hp -= dmg;
         this.popup(ENEMY_X, this.enemyMid - 22, crit ? `${dmg}!` : `${dmg}`, crit ? "#f8b800" : "#fcfcfc");
       }
-      this.time.delayedCall(160, () => {
-        if (this.knightPose === "attack") { this.knightPose = "idle"; this.knight.setTexture("knight_idle"); }
-      });
+      this.endAttackPose();
     });
   }
 
-  // The chip spits a burst of bits: a 0 does nothing, a 1 does bit_damage.
-  enemyBurst() {
-    const f = this.fight, e = f.enemy;
-    this.enemyPose = "fire";
-    this.enemy.setTexture(`${this.enemyId}_fire`);
-    this.time.delayedCall(450, () => { this.enemyPose = "idle"; });
+  endAttackPose() {
+    this.time.delayedCall(160, () => {
+      if (this.knightPose === "attack") { this.knightPose = "idle"; this.knight.setTexture("knight_idle"); }
+    });
+  }
+
+  // While a minion lives, it takes the knight's blows and the boss is shielded.
+  hitMinion(dmg, crit) {
+    const m = this.fight.minion;
+    this.endAttackPose();
+    this.flash(this.minionSprite);
+    m.hp -= dmg;
+    this.popup(MINION_X, this.minionTop - 8, crit ? `${dmg}!` : `${dmg}`, crit ? "#f8b800" : "#fcfcfc");
+    if (m.hp > 0 || m.dying) return;
+    m.dying = true;
+    this.popup(MINION_X, this.minionTop - 18, `+${m.gold}G`, "#f8b800");
+    this.tweens.add({ targets: this.minionSprite, angle: 90, alpha: 0, duration: 400, onComplete: () => {
+      this.minionSprite.setVisible(false).setAngle(0).setAlpha(1);
+      this.events_.minionDown();
+    } });
+  }
+
+  get minionTop() { return GROUND_Y - this.minionSprite.height * MINION_SCALE; }
+
+  // An enemy spits a burst of bits: a 0 does nothing, a 1 does bit_damage.
+  burst(e, sprite, textureId, scale, onFire, onDone) {
+    const f = this.fight;
+    onFire();
+    sprite.setTexture(`${textureId}_fire`);
+    this.time.delayedCall(450, () => { onDone(); sprite.setTexture(`${textureId}_idle`); });
     // Oak Shield charges block first; otherwise the gear shield may block the whole burst.
     const blocked = f.blockLeft > 0 || Math.random() < f.stats.block_chance;
     if (f.blockLeft > 0) f.blockLeft -= 1;
     const [zero, oneGlyph] = e.glyphs || ["0", "1"];
-    const startX = ENEMY_X - (this.enemy.width * SCALE) / 2 + 4;
+    const startX = sprite.x - (sprite.width * scale) / 2 + 4;
+    const startY = GROUND_Y - (sprite.height * scale) / 2;
     for (let i = 0; i < e.bits_per_attack; i++) {
       const one = Math.random() < e.one_chance;
-      const bit = new PixelText(this, startX, this.enemyMid, one ? oneGlyph : zero, one ? "#b8f818" : "#00a800").setOrigin(0.5);
+      const bit = new PixelText(this, startX, startY, one ? oneGlyph : zero, one ? "#b8f818" : "#00a800").setOrigin(0.5);
       this.tweens.add({
         targets: bit, x: KNIGHT_X + 10, y: GROUND_Y - 26 + (i % 2 ? -4 : 4), duration: 380, delay: i * 110,
         onComplete: () => {
@@ -188,6 +247,7 @@ class ArenaScene extends Phaser.Scene {
       this.dropCoin();
     } else {
       this.banner.setText("The knight falls...");
+      this.minionSprite.setVisible(false);
       this.knightPose = "dead";
       this.knight.setTexture("knight_idle");
       this.tweens.add({ targets: this.knight, angle: -90, alpha: 0.4, duration: 500 });
@@ -275,6 +335,21 @@ class ArenaScene extends Phaser.Scene {
     this.hpText.setText(`HP ${Math.max(0, Math.ceil(f.enemy.hp))}/${f.enemy.max_hp}`);
     this.lockText.setText(f.enemy.locks_left > 0 ? `LOCK: ${f.enemy.locks_left} ANSWERS` : "");
     this.shield.setVisible(this.knightPose !== "dead");
+    const m = f.minion;
+    if (m && m.id !== this.minionId) {
+      ensureEnemyTextures(this, this.spriteData, m);
+      this.minionId = m.id;
+      this.minionSprite.setTexture(`${m.id}_idle`);
+    }
+    if (m && !this.minionSprite.visible && !m.dying) {
+      this.minionSprite.setVisible(true).setAlpha(0).setPosition(ENEMY_X, GROUND_Y + 2);
+      this.tweens.add({ targets: this.minionSprite, x: MINION_X, alpha: 1, duration: 400 });
+    }
+    if (!m) this.minionSprite.setVisible(false);
+    const showBar = !!m && !m.dying;
+    this.minionBarBg.setVisible(showBar).setY(this.minionTop - 6);
+    this.minionBar.setVisible(showBar).setY(this.minionTop - 5);
+    if (m) this.minionBar.width = 38 * Math.max(0, m.hp) / m.max_hp;
     this.blockText.setText(f.blockLeft > 0 && this.knightPose !== "dead" ? `x${f.blockLeft}` : "");
   }
 }

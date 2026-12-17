@@ -75,6 +75,8 @@ def plan(book_id: str, chapters: list[dict], settings: dict) -> list[dict]:
                         name=rules.ENEMY_MODELS[model] + (ROMAN[mark] if mark < len(ROMAN) else f" Mk {mark + 1}"))
             regular_index += 1
         spec.update(id=f"{book_id}-{ch['number']}", boss=boss, arrival=player)
+        if boss:
+            spec["summons"] = _summons(spec, [s for s in specs if not s["boss"]], es)
         spec.update(ch.get("enemy") or {})
         specs.append(spec)
 
@@ -109,3 +111,22 @@ def _enemy(i, n, player, boss, es, lock_lo, lock_hi) -> dict:
         "answers_to_kill": lock,
         "wrong_heal": es["wrong_heal"],
     }
+
+
+def _summons(boss: dict, earlier_regulars: list[dict], es: dict) -> dict | None:
+    """The boss calls in the two most recent regular enemies, sized for this fight."""
+    if not earlier_regulars or not es["boss_summon_at"]:
+        return None
+    minions = []
+    for src in earlier_regulars[-2:]:
+        minions.append({
+            "id": src["id"], "name": src["name"], "model": src["model"], "variant": src["variant"],
+            "boss": False,
+            "max_hp": max(5, round(boss["max_hp"] * es["minion_hp_fraction"])),
+            "attack_every_s": 2.0,
+            "bits_per_attack": 4,
+            "one_chance": 0.5,
+            "bit_damage": max(1, round(boss["bit_damage"] / 2)),
+            "gold": src["gold"],
+        })
+    return {"at": es["boss_summon_at"], "minions": minions}

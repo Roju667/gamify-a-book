@@ -36,7 +36,9 @@ The first chapter of every book is open; each later one opens when the one befor
 | `enemies.difficulty` | 1.0 | Multiplies enemy HP. |
 | `enemies.seconds_to_ko` | 15 | An unbuffed knight that answers nothing survives about this long. |
 | `enemies.hp_factor` | 65 | Enemy HP = knight's damage per second × this. |
-| `enemies.boss_hp_multiplier` | 1.6 | Extra HP for bosses. |
+| `enemies.boss_hp_multiplier` | 1.2 | Extra HP for bosses (they also summon minions). |
+| `enemies.boss_summon_at` | [0.66, 0.33] | A boss summons a minion (one of the two latest regular enemies) at these HP fractions; it is immune while the minion lives. |
+| `enemies.minion_hp_fraction` | 0.12 | Minion HP as a fraction of the boss's. |
 | `enemies.answers_to_kill` | [3, 6] | The lock (correct answers needed before an enemy can die) grows from 3 to 6 across the book. Bosses +1. |
 | `enemies.gold`, `gold_growth` | 10, 1.5 | Gold per kill in the first chapter, multiplied by 1.5 each chapter. Bosses ×3. |
 | `enemies.wrong_heal` | 0.2 | A wrong answer repairs the enemy by 20% of max HP. |

@@ -85,6 +85,9 @@ CREATE TABLE IF NOT EXISTS battle (
     question_id   INTEGER REFERENCES question(id), -- the question on screen; survives death
     last_result   TEXT,                            -- JSON of the last answer, to re-show its explanation
     enemy_correct INTEGER NOT NULL DEFAULT 0,      -- correct answers since this enemy spawned
+    minion        TEXT,                            -- JSON spec of a boss's summoned minion, if any
+    minion_hp     INTEGER NOT NULL DEFAULT 0,
+    summons_done  INTEGER NOT NULL DEFAULT 0,      -- how many of the boss's summons happened
     deaths        INTEGER NOT NULL DEFAULT 0,
     wins          INTEGER NOT NULL DEFAULT 0,
     updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
@@ -107,6 +110,9 @@ ADDED_COLUMNS = [
     ("battle", "enemy_correct", "INTEGER NOT NULL DEFAULT 0"),
     ("chapter", "book_id", "TEXT REFERENCES book(id)"),
     ("chapter", "position", "INTEGER NOT NULL DEFAULT 0"),
+    ("battle", "minion", "TEXT"),
+    ("battle", "minion_hp", "INTEGER NOT NULL DEFAULT 0"),
+    ("battle", "summons_done", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 

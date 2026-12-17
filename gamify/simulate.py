@@ -22,22 +22,42 @@ def fight(enemy: dict, player: dict, accuracy: float, rng: random.Random,
     t, hp, bp, buffs, block = 0.0, enemy["max_hp"], max_bp, [], 0
     next_knight = next_enemy = 0.0
     next_answer, correct, since_spawn = answer_every_s, 0, 0
+    summons = enemy.get("summons")
+    minion, minion_hp, summons_done, next_minion = None, 0, 0, 0.0
     s = rules.battle_stats(player, buffs)
+
+    def burst(attacker):
+        nonlocal bp, block
+        if block:
+            block -= 1
+        elif rng.random() >= s["block_chance"]:
+            ones = sum(rng.random() < attacker["one_chance"] for _ in range(attacker["bits_per_attack"]))
+            bp -= ones * attacker["bit_damage"] * (1 - s["armor"])
+
     while t < time_limit_s:
         if t >= next_knight:
-            hp -= s["atk"] * (2 if rng.random() < s["crit"] else 1)
-            if since_spawn < enemy["answers_to_kill"]:
-                hp = max(hp, 1)
+            dmg = s["atk"] * (2 if rng.random() < s["crit"] else 1)
+            if minion:  # the minion shields the boss
+                minion_hp -= dmg
+                if minion_hp <= 0:
+                    minion = None
+            else:
+                hp -= dmg
+                if since_spawn < enemy["answers_to_kill"]:
+                    hp = max(hp, 1)
             next_knight = t + s["attack_every_s"]
         if hp <= 0:
             return t, correct
+        if summons and not minion and summons_done < len(summons["at"]) \
+                and hp <= summons["at"][summons_done] * enemy["max_hp"]:
+            minion = rng.choice(summons["minions"])
+            minion_hp, summons_done, next_minion = minion["max_hp"], summons_done + 1, t + 0.5
         if t >= next_enemy:
-            if block:
-                block -= 1
-            elif rng.random() >= s["block_chance"]:
-                ones = sum(rng.random() < enemy["one_chance"] for _ in range(enemy["bits_per_attack"]))
-                bp -= ones * enemy["bit_damage"] * (1 - s["armor"])
+            burst(enemy)
             next_enemy = t + enemy["attack_every_s"]
+        if minion and t >= next_minion:
+            burst(minion)
+            next_minion = t + minion["attack_every_s"]
         bp = min(max_bp, bp + s["regen"] * dt)
         if t >= next_answer:
             if rng.random() < accuracy:
@@ -52,8 +72,9 @@ def fight(enemy: dict, player: dict, accuracy: float, rng: random.Random,
                 bp -= round(max_bp * rules.WRONG_ANSWER_DAMAGE)
                 hp = min(enemy["max_hp"], hp + round(enemy["max_hp"] * enemy["wrong_heal"]))
             next_answer = t + answer_every_s
-        if bp <= 0:  # knight dies: buffs gone, enemy repairs
+        if bp <= 0:  # knight dies: buffs gone, enemy repairs, summons reset
             bp, buffs, block, hp = max_bp, [], 0, enemy["max_hp"]
+            minion, summons_done = None, 0
             s = rules.battle_stats(player, buffs)
         t += dt
     return None, correct

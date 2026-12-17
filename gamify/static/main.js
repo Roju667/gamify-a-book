@@ -40,6 +40,8 @@ panel.on("buy", (slot) => act(() => api.buy(slot), { questionChanged: false }));
 
 panel.on("pick", (cardId) => act(() => api.pickBuff(cardId), { questionChanged: true }));
 
+arena.on("summon", () => act(api.summon, { questionChanged: false }));
+arena.on("minionDown", () => act(api.minionDown, { questionChanged: false }));
 arena.on("death", () => act(api.death, { questionChanged: false }));
 arena.on("win", () => act(api.win, { questionChanged: false }));
 
