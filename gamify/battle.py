@@ -61,6 +61,7 @@ def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
         "knight": {"bp": row["knight_bp"], "block_left": row["block_left"], "buffs": buffs,
                    "stats": rules.battle_stats(player, buffs)},
         "buff_offers": [cards[c] for c in json.loads(row["buff_offers"])],
+        "buff_catalog": rules.BUFF_CARDS,
         "question": game.public_question(q) if q else None,
         "last_result": json.loads(row["last_result"]) if row["last_result"] else None,
         "deaths": row["deaths"],
@@ -85,13 +86,16 @@ def snapshot(conn: sqlite3.Connection, knight_bp: int, enemy_hp: int, block_left
 
 
 def _die(conn: sqlite3.Connection) -> None:
-    """The knight gets back up at full BP, without his buffs. The question stays."""
+    """The knight gets back up at full BP, without his buffs, and the enemy repairs to full.
+    The question stays."""
+    row = _row(conn)
     _update(
         conn,
+        enemy_hp=rules.ENEMIES[row["enemy"]]["max_hp"],
         knight_bp=game.player(conn)["max_bp"],
         buffs="[]",
         block_left=0,
-        deaths=_row(conn)["deaths"] + 1,
+        deaths=row["deaths"] + 1,
     )
 
 
@@ -103,7 +107,7 @@ def death(conn: sqlite3.Connection) -> dict:
 
 
 def win(conn: sqlite3.Connection) -> dict:
-    """The enemy falls. For now the same enemy comes back at full HP."""
+    """The enemy falls and a fresh one spawns: an endless line of RAM chips to farm."""
     row = _ensure(conn, random)
     with conn:
         _update(conn, enemy_hp=rules.ENEMIES[row["enemy"]]["max_hp"], wins=row["wins"] + 1)

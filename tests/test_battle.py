@@ -61,8 +61,10 @@ def test_shield_adds_blocks_and_heal_restores(conn):
 
 def test_death_clears_buffs_but_keeps_question(conn):
     s = battle.state(conn)
+    battle.snapshot(conn, 5, 10, 0)
     conn.execute("UPDATE battle SET buffs = ?", (json.dumps(["sharpen"]),))
     after = battle.death(conn)
+    assert after["enemy"]["hp"] == rules.ENEMIES["ram_chip"]["max_hp"]
     assert after["knight"]["buffs"] == [] and after["knight"]["bp"] == 20
     assert after["deaths"] == 1
     assert after["question"]["id"] == s["question"]["id"]

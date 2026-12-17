@@ -37,9 +37,11 @@ BUFF_CARDS = [
 ]
 
 
-# Enemies, one per fight. Numbers are first guesses; tune after playing.
+# Enemies, one per fight. An enemy repairs to full HP when the knight dies, so each life must be
+# won with that life's buffs; otherwise an idle knight wins by attrition without any answers.
+# Ram chip: an unbuffed knight (20 BP) dies in ~15 s; a simulation needs ~8-10 correct answers to win.
 ENEMIES = {
-    "ram_chip": {"name": "Rogue RAM Chip", "max_hp": 60, "atk": 2, "attack_every_s": 1.2},
+    "ram_chip": {"name": "Rogue RAM Chip", "max_hp": 60, "atk": 2, "attack_every_s": 1.5},
 }
 
 # Knight base timing, before Swift Boots.
