@@ -1,0 +1,66 @@
+"""SQLite storage: one local file holds the question bank and your progress."""
+
+import sqlite3
+from pathlib import Path
+
+DEFAULT_DB_PATH = Path("gamify.db")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS skill (
+    id    TEXT PRIMARY KEY,          -- e.g. 'os'
+    name  TEXT NOT NULL              -- e.g. 'Operating Systems'
+);
+
+CREATE TABLE IF NOT EXISTS chapter (
+    id        INTEGER PRIMARY KEY,
+    skill_id  TEXT NOT NULL REFERENCES skill(id),
+    number    INTEGER NOT NULL,      -- chapter number in the book
+    title     TEXT NOT NULL,
+    enemy     TEXT NOT NULL,         -- enemy you fight with this chapter's questions
+    UNIQUE (skill_id, number)
+);
+
+CREATE TABLE IF NOT EXISTS question (
+    id           INTEGER PRIMARY KEY,
+    chapter_id   INTEGER NOT NULL REFERENCES chapter(id),
+    kind         TEXT NOT NULL CHECK (kind IN ('mc', 'tf', 'typed')),
+    prompt       TEXT NOT NULL,
+    choices      TEXT,               -- JSON list, only for 'mc'
+    answer       TEXT NOT NULL,      -- canonical answer
+    accepted     TEXT,               -- JSON list of extra accepted spellings, for 'typed'
+    explanation  TEXT NOT NULL,      -- shown after every answer
+    source_ref   TEXT                -- book section, e.g. 'OSTEP 4.3'
+);
+
+CREATE TABLE IF NOT EXISTS player (
+    id      INTEGER PRIMARY KEY CHECK (id = 1),   -- single-player save
+    level   INTEGER NOT NULL DEFAULT 1,
+    xp      INTEGER NOT NULL DEFAULT 0,
+    gold    INTEGER NOT NULL DEFAULT 0,
+    bp      INTEGER NOT NULL DEFAULT 20,          -- Brain Power: the knight's one health bar
+    max_bp  INTEGER NOT NULL DEFAULT 20,
+    atk     INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS answer_log (
+    id           INTEGER PRIMARY KEY,
+    question_id  INTEGER NOT NULL REFERENCES question(id),
+    given        TEXT NOT NULL,
+    correct      INTEGER NOT NULL CHECK (correct IN (0, 1)),
+    answered_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+INSERT OR IGNORE INTO player (id) VALUES (1);
+"""
+
+
+def connect(path: Path | str = DEFAULT_DB_PATH) -> sqlite3.Connection:
+    conn = sqlite3.connect(path, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db(conn: sqlite3.Connection) -> None:
+    conn.executescript(SCHEMA)
+    conn.commit()

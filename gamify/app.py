@@ -1,0 +1,35 @@
+"""FastAPI app: serves the game page and a small JSON API backed by SQLite."""
+
+import os
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from gamify import db
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+def create_app(db_path: Path | str | None = None) -> FastAPI:
+    conn = db.connect(db_path or os.environ.get("GAMIFY_DB", db.DEFAULT_DB_PATH))
+    db.init_db(conn)
+
+    app = FastAPI(title="gamify-a-book")
+    app.state.conn = conn
+
+    @app.get("/api/health")
+    def health() -> dict:
+        return {"ok": True}
+
+    @app.get("/api/player")
+    def player() -> dict:
+        return dict(conn.execute("SELECT * FROM player WHERE id = 1").fetchone())
+
+    @app.get("/")
+    def index() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
+
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    return app
