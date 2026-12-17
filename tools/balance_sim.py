@@ -30,11 +30,13 @@ def fight(enemy_id, accuracy, rng):
     t, dt = 0.0, 0.05
     hp, bp, buffs, block = enemy["max_hp"], max_bp, [], 0
     next_knight = next_enemy = 0.0
-    next_answer, correct = ANSWER_EVERY_S, 0
+    next_answer, correct, since_spawn = ANSWER_EVERY_S, 0, 0
     while t < TIME_LIMIT_S:
         s = rules.battle_stats(player, buffs)
         if t >= next_knight:
             hp -= s["atk"] * (2 if rng.random() < s["crit"] else 1)
+            if since_spawn < enemy["answers_to_kill"]:
+                hp = max(hp, 1)  # locked until enough correct answers
             next_knight = t + s["attack_every_s"]
         if hp <= 0:
             return t, correct
@@ -49,12 +51,14 @@ def fight(enemy_id, accuracy, rng):
         if t >= next_answer:
             if rng.random() < accuracy:
                 correct += 1
+                since_spawn += 1
                 card = pick(rng.sample(rules.BUFF_CARDS, 3), bp, max_bp)
                 buffs.append(card["id"])
                 bp = min(max_bp, bp + max_bp * card["effect"].get("heal", 0))
                 block += card["effect"].get("block", 0)
             else:
                 bp -= round(max_bp * rules.WRONG_ANSWER_DAMAGE)
+                hp = min(enemy["max_hp"], hp + round(enemy["max_hp"] * enemy["wrong_heal"]))
             next_answer = t + ANSWER_EVERY_S
         if bp <= 0:  # knight dies: buffs gone, enemy repairs
             bp, buffs, block, hp = max_bp, [], 0, enemy["max_hp"]

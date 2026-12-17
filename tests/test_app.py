@@ -60,3 +60,18 @@ def test_answer_then_buff_round_trip(tmp_path):
 def test_bad_buff_pick_is_409(tmp_path):
     r = make_client(tmp_path).post("/api/battle/buff", json={"card_id": "heal"})
     assert r.status_code == 409
+
+
+def test_old_save_gets_new_columns(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE battle (id INTEGER PRIMARY KEY, chapter_id INTEGER NOT NULL, enemy TEXT NOT NULL,"
+                " enemy_hp INTEGER NOT NULL, knight_bp INTEGER NOT NULL, block_left INTEGER NOT NULL DEFAULT 0,"
+                " buffs TEXT NOT NULL DEFAULT '[]', buff_offers TEXT NOT NULL DEFAULT '[]', question_id INTEGER,"
+                " last_result TEXT, deaths INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0,"
+                " updated_at TEXT NOT NULL DEFAULT (datetime('now')))")
+    old.commit()
+    old.close()
+    s = TestClient(create_app(path)).get("/api/battle").json()
+    assert s["enemy"]["locks_left"] == 3

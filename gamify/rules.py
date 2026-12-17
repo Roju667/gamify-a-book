@@ -40,6 +40,9 @@ BUFF_CARDS = [
 # Enemies, one per fight. An enemy repairs to full HP when the knight dies, so each life must be
 # won with that life's buffs; otherwise an idle knight wins by attrition without any answers.
 # Enemies attack in bursts of bits: each bit is a 0 (no damage) or a 1 (bit_damage).
+# An enemy cannot die until you have answered `answers_to_kill` questions correctly since it
+# spawned (its HP stops at 1), so even a fully geared knight has to study. A wrong answer
+# repairs it by `wrong_heal` of its max HP.
 # Ram chip: an unbuffed knight (20 BP) dies in ~15 s; a simulation needs ~8-10 correct answers to win.
 # Killing one drops `gold`.
 ENEMIES = {
@@ -51,6 +54,8 @@ ENEMIES = {
         "one_chance": 0.5,
         "bit_damage": 1,
         "gold": 10,
+        "answers_to_kill": 3,
+        "wrong_heal": 0.20,
     },
 }
 

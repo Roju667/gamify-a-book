@@ -38,6 +38,7 @@ class ArenaScene extends Phaser.Scene {
     this.enemyName = text(W - 8, 7, "", "#f0f0dc").setOrigin(1, 0);
     this.hpBar = this.bar(W - 108, 17, 0x58d854);
     this.hpText = text(W - 8, 25, "").setOrigin(1, 0);
+    this.lockText = text(W - 8, 34, "", "#f83800").setOrigin(1, 0);
     this.banner = text(W / 2, 48, "", "#f8b800").setOrigin(0.5);
 
     // Idle animation: knight breathes, chip shuffles on its pins.
@@ -117,9 +118,19 @@ class ArenaScene extends Phaser.Scene {
       this.lunge(this.knight, 1, 8);
       const crit = Math.random() < f.stats.crit;
       const dmg = f.stats.atk * (crit ? 2 : 1);
-      f.enemy.hp -= dmg;
       this.flash(this.enemy, "chip");
-      this.popup(ENEMY_X, ENEMY_MID - 22, crit ? `${dmg}!` : `${dmg}`, crit ? "#f8b800" : "#fcfcfc");
+      if (f.enemy.locks_left > 0 && f.enemy.hp - dmg < 1) {
+        // Locked: it cannot drop below 1 HP until enough questions are answered.
+        f.enemy.hp = 1;
+        this.popup(ENEMY_X, ENEMY_MID - 22, "LOCKED", "#f83800");
+        if (!this.banner.text) {
+          this.banner.setText("Answer to break its lock!");
+          this.time.delayedCall(1500, () => this.banner.text === "Answer to break its lock!" && this.banner.setText(""));
+        }
+      } else {
+        f.enemy.hp -= dmg;
+        this.popup(ENEMY_X, ENEMY_MID - 22, crit ? `${dmg}!` : `${dmg}`, crit ? "#f8b800" : "#fcfcfc");
+      }
       this.time.delayedCall(160, () => {
         if (this.knightPose === "attack") { this.knightPose = "idle"; this.knight.setTexture("knight_idle"); }
       });
@@ -192,8 +203,9 @@ class ArenaScene extends Phaser.Scene {
         } }) });
   }
 
-  // Wrong answer: the chip smacks the knight. The server already applied the damage.
-  smack(damage) {
+  // Wrong answer: the chip smacks the knight and repairs itself. The server already applied both.
+  smack(damage, heal) {
+    if (heal > 0) this.time.delayedCall(250, () => this.popup(ENEMY_X, ENEMY_MID - 22, `+${heal}`, "#58d854"));
     this.lunge(this.enemy, -1, 40);
     this.flash(this.knight, null);
     this.popup(KNIGHT_X, KNIGHT_TOP - 10, `-${damage} SMACK`, "#e45c10");
@@ -225,6 +237,7 @@ class ArenaScene extends Phaser.Scene {
     this.hpBar.width = 98 * Math.max(0, f.enemy.hp) / f.enemy.max_hp;
     this.enemyName.setText(f.enemy.name);
     this.hpText.setText(`HP ${Math.max(0, Math.ceil(f.enemy.hp))}/${f.enemy.max_hp}`);
+    this.lockText.setText(f.enemy.locks_left > 0 ? `LOCK: ${f.enemy.locks_left} ANSWERS` : "");
     this.shield.setVisible(f.blockLeft > 0 && this.knightPose !== "dead");
   }
 }

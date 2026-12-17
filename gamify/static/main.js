@@ -27,7 +27,7 @@ panel.on("answer", async (given) => {
   const before = panel.state;
   const state = await act(() => api.answer(given));
   if (state && !state.last_result.correct && state.deaths === before.deaths) {
-    arena.smack(before.knight.bp - state.knight.bp);
+    arena.smack(before.knight.bp - state.knight.bp, Math.round(state.enemy.max_hp * state.enemy.wrong_heal));
   }
 });
 

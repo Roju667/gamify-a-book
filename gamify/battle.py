@@ -57,7 +57,12 @@ def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
     q = conn.execute("SELECT * FROM question WHERE id = ?", (row["question_id"],)).fetchone()
     return {
         "chapter_id": row["chapter_id"],
-        "enemy": {"id": row["enemy"], **rules.ENEMIES[row["enemy"]], "hp": row["enemy_hp"]},
+        "enemy": {
+            "id": row["enemy"],
+            **rules.ENEMIES[row["enemy"]],
+            "hp": row["enemy_hp"],
+            "locks_left": max(0, rules.ENEMIES[row["enemy"]]["answers_to_kill"] - row["enemy_correct"]),
+        },
         "knight": {"bp": row["knight_bp"], "block_left": row["block_left"], "buffs": buffs,
                    "stats": rules.battle_stats(player, buffs)},
         "buff_offers": [cards[c] for c in json.loads(row["buff_offers"])],
@@ -110,9 +115,11 @@ def win(conn: sqlite3.Connection) -> dict:
     """The enemy falls, drops its gold, and a fresh one spawns: an endless line to farm."""
     row = _ensure(conn, random)
     enemy = rules.ENEMIES[row["enemy"]]
+    if row["enemy_correct"] < enemy["answers_to_kill"]:
+        raise BattleError("the enemy is still locked: answer more questions")
     with conn:
         conn.execute("UPDATE player SET gold = gold + ? WHERE id = 1", (enemy["gold"],))
-        _update(conn, enemy_hp=enemy["max_hp"], wins=row["wins"] + 1)
+        _update(conn, enemy_hp=enemy["max_hp"], enemy_correct=0, wins=row["wins"] + 1)
     return state(conn)
 
 
@@ -133,10 +140,13 @@ def answer(conn: sqlite3.Connection, given: str, rng: random.Random = random) ->
             last_result=json.dumps({k: result[k] for k in
                                     ("correct", "answer", "explanation", "source_ref", "reward", "levels_gained")}),
         )
+        enemy = rules.ENEMIES[row["enemy"]]
         if result["correct"]:
+            _update(conn, enemy_correct=row["enemy_correct"] + 1)
             if result["levels_gained"]:  # level-up raises max BP; top the knight up by the gain
                 _update(conn, knight_bp=min(max_bp, row["knight_bp"] + result["levels_gained"] * rules.LEVEL_UP_MAX_BP))
         else:
+            _update(conn, enemy_hp=min(enemy["max_hp"], row["enemy_hp"] + round(enemy["max_hp"] * enemy["wrong_heal"])))
             bp = row["knight_bp"] - round(max_bp * result["damage_fraction"])
             if bp <= 0:
                 _die(conn)

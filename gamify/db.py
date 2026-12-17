@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS battle (
     buff_offers   TEXT NOT NULL DEFAULT '[]',      -- JSON list of card ids waiting to be picked
     question_id   INTEGER REFERENCES question(id), -- the question on screen; survives death
     last_result   TEXT,                            -- JSON of the last answer, to re-show its explanation
+    enemy_correct INTEGER NOT NULL DEFAULT 0,      -- correct answers since this enemy spawned
     deaths        INTEGER NOT NULL DEFAULT 0,
     wins          INTEGER NOT NULL DEFAULT 0,
     updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
@@ -76,6 +77,13 @@ CREATE TABLE IF NOT EXISTS battle (
 
 INSERT OR IGNORE INTO player (id) VALUES (1);
 """
+
+
+# Columns added after a table first shipped: (table, column, definition). init_db adds any that an
+# older save file lacks, so saves keep working across updates.
+ADDED_COLUMNS = [
+    ("battle", "enemy_correct", "INTEGER NOT NULL DEFAULT 0"),
+]
 
 
 def connect(path: Path | str = DEFAULT_DB_PATH) -> sqlite3.Connection:
@@ -87,4 +95,8 @@ def connect(path: Path | str = DEFAULT_DB_PATH) -> sqlite3.Connection:
 
 def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    for table, column, definition in ADDED_COLUMNS:
+        existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
     conn.commit()

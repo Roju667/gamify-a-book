@@ -83,9 +83,14 @@ def test_snapshot_is_clamped(conn):
     assert s["knight"]["bp"] == 20 and s["enemy"]["hp"] == 1 and s["knight"]["block_left"] == 0
 
 
+def unlock(conn):
+    conn.execute("UPDATE battle SET enemy_correct = ?", (rules.ENEMIES["ram_chip"]["answers_to_kill"],))
+
+
 def test_win_spawns_fresh_enemy_and_drops_gold(conn):
     battle.state(conn)
     battle.snapshot(conn, 10, 4, 0)
+    unlock(conn)
     s = battle.win(conn)
     assert s["wins"] == 1 and s["enemy"]["hp"] == rules.ENEMIES["ram_chip"]["max_hp"]
     assert s["player"]["gold"] == rules.ENEMIES["ram_chip"]["gold"]
@@ -94,3 +99,32 @@ def test_win_spawns_fresh_enemy_and_drops_gold(conn):
 def test_armor_is_capped():
     stats = rules.battle_stats({"atk": 1, "max_bp": 20}, ["armor"] * 10)
     assert stats["armor"] == 0.8
+
+
+def test_enemy_cannot_die_before_enough_correct_answers(conn):
+    s = battle.state(conn)
+    assert s["enemy"]["locks_left"] == 3
+    with pytest.raises(battle.BattleError):
+        battle.win(conn)
+    for _ in range(3):
+        s = battle.answer(conn, right_answer(conn, s), random.Random(4))
+        s = battle.pick_buff(conn, s["buff_offers"][0]["id"])
+    assert s["enemy"]["locks_left"] == 0
+    s = battle.win(conn)
+    assert s["wins"] == 1 and s["enemy"]["locks_left"] == 3
+
+
+def test_correct_answers_count_across_knight_deaths(conn):
+    s = battle.state(conn)
+    s = battle.answer(conn, right_answer(conn, s), random.Random(4))
+    battle.death(conn)
+    assert battle.state(conn)["enemy"]["locks_left"] == 2
+
+
+def test_wrong_answer_repairs_enemy(conn):
+    battle.state(conn)
+    battle.snapshot(conn, 20, 30, 0)
+    s = battle.answer(conn, "definitely wrong")
+    assert s["enemy"]["hp"] == 30 + 12  # 20% of 60
+    battle.snapshot(conn, 20, 59, 0)
+    assert battle.answer(conn, "still wrong")["enemy"]["hp"] == 60
