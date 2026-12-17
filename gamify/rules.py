@@ -26,7 +26,7 @@ def xp_to_next_level(level: int) -> int:
 
 # Buff cards: after a correct answer you pick 1 of 3. They stack until the knight dies.
 # Effects are percentages so a card is worth as much in chapter 8 as in chapter 4.
-# The browser applies the effect; the server only decides which cards are offered.
+# heal and block apply once when picked (battle.pick_buff); the rest feed battle_stats.
 BUFF_CARDS = [
     {"id": "sharpen", "name": "Whetstone", "text": "+50% attack", "effect": {"atk_pct": 0.5}},
     {"id": "heal", "name": "Herbal Tonic", "text": "Restore 30% Brain Power", "effect": {"heal": 0.30}},

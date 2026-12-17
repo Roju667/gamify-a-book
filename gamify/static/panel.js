@@ -168,7 +168,7 @@ const panel = (() => {
     if (tab !== "quiz") return;
     const n = parseInt(e.key, 10);
     if (current.buff_offers.length) {
-      if (n >= 1 && n <= current.buff_offers.length) handlers.pick(current.buff_offers[n - 1].id);
+      if (!busy && n >= 1 && n <= current.buff_offers.length) handlers.pick(current.buff_offers[n - 1].id);
       return;
     }
     const q = current.question;

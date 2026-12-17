@@ -19,8 +19,8 @@
       "kind": "mc",
       "prompt": "Response time is defined as...",
       "choices": [
-        "first run time - arrival time",
         "completion time - arrival time",
+        "first run time - arrival time",
         "completion time - first run time",
         "how long the job runs"
       ],
@@ -58,10 +58,10 @@
       "kind": "mc",
       "prompt": "SJF, all arrive at t=0: A (100s), B (10s), C (10s). Average turnaround?",
       "choices": [
-        "50",
         "60",
         "110",
-        "40"
+        "40",
+        "50"
       ],
       "answer": "50",
       "explanation": "Run B (10), C (20), then A (120): (10+20+120)/3 = 50.",
@@ -107,8 +107,8 @@
       "kind": "mc",
       "prompt": "STCF: A (100s) arrives at t=0; B and C (10s each) arrive at t=10. Average turnaround?",
       "choices": [
-        "50",
         "103.33",
+        "50",
         "110",
         "40"
       ],
@@ -121,9 +121,9 @@
       "kind": "mc",
       "prompt": "When a new job arrives, STCF runs...",
       "choices": [
-        "the job with the least time remaining",
         "the job that arrived first",
         "the newest job always",
+        "the job with the least time remaining",
         "a random job"
       ],
       "answer": "the job with the least time remaining",
@@ -135,10 +135,10 @@
       "kind": "mc",
       "prompt": "Round robin runs each job for a fixed...",
       "choices": [
-        "time slice",
         "number of instructions",
         "memory budget",
-        "priority level"
+        "priority level",
+        "time slice"
       ],
       "answer": "time slice",
       "explanation": "The time slice (scheduling quantum) is then up and the next job runs.",
@@ -194,8 +194,8 @@
       "prompt": "SJF on the same three 5-second jobs. Average response time?",
       "choices": [
         "1",
-        "5",
         "10",
+        "5",
         "15"
       ],
       "answer": "5",
@@ -207,10 +207,10 @@
       "kind": "mc",
       "prompt": "Round robin is good for response time but bad for...",
       "choices": [
-        "turnaround time",
         "fairness",
         "interactivity",
-        "short jobs"
+        "short jobs",
+        "turnaround time"
       ],
       "answer": "turnaround time",
       "explanation": "Stretching every job out as long as possible is the worst case for turnaround.",

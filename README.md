@@ -19,11 +19,14 @@ set `GAMIFY_DB=/path/to/save.db` to keep it elsewhere.
 ## Play
 
 Fight on the left, quiz on the right. Keys: `1`-`4` pick a choice or a buff card, `T`/`F` for
-true/false, `Enter` submits a typed answer, `S` toggles the Forge (gear shop). The knight fights on his own; every correct answer
-lets you pick a buff. If he dies he gets back up without buffs, the RAM chip repairs, and your
-question is still there. The chip shoots bursts of bits: a `0` does nothing, a `1` does 1 damage. Each chip is locked until you
-answer 3 questions correctly (its HP stops at 1), and a wrong answer repairs it by 20%. Beat a chip,
-it drops 10 gold, and a new one spawns.
+true/false, `Enter` submits a typed answer, `S` toggles the Forge (gear shop), `C` the Chapters tab.
+
+The knight fights on his own; every correct answer lets you pick a buff. If he dies he gets back
+up without buffs, the enemy repairs, and your question is still there. Enemies (RAM chips, CPUs,
+GPUs, and a CEO boss every few chapters) shoot bursts of bits: a `0` does nothing, a `1` hurts.
+Each enemy is locked until you answer a few questions correctly (3 at the start of a book, up to 6
+by its end; its HP stops at 1), and a wrong answer repairs it by 20%. Bosses summon a minion as
+they weaken and can't be hurt while it lives. Beat an enemy, it drops gold, and a new one spawns.
 
 Chapters unlock in order. Master one to open the next: for a chapter of n questions, give at least
 5n answers, get 80% of your last 2n right, and answer every question right at least once. The

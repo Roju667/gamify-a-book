@@ -54,8 +54,8 @@
       "kind": "mc",
       "prompt": "Which instruction does the OS use to go back to the user program after handling a system call?",
       "choices": [
-        "return-from-trap",
         "ret",
+        "return-from-trap",
         "iret-to-user",
         "reboot"
       ],
@@ -87,9 +87,9 @@
       "kind": "mc",
       "prompt": "How does a program say which system call it wants?",
       "choices": [
-        "By placing a system-call number in a register or on the stack",
         "By jumping to the handler's address",
         "By naming the call in a string",
+        "By placing a system-call number in a register or on the stack",
         "By a separate trap instruction for each call"
       ],
       "answer": "By placing a system-call number in a register or on the stack",
@@ -101,10 +101,10 @@
       "kind": "mc",
       "prompt": "On a trap, where does the hardware save the user program's registers?",
       "choices": [
-        "On the process's kernel stack",
         "On the user stack",
         "In a file",
-        "Nowhere: they are lost"
+        "Nowhere: they are lost",
+        "On the process's kernel stack"
       ],
       "answer": "On the process's kernel stack",
       "explanation": "Each process has a kernel stack; return-from-trap pops the registers back off it.",
@@ -148,8 +148,8 @@
       "kind": "mc",
       "prompt": "In a purely cooperative system, a process stuck in an infinite loop can be stopped how?",
       "choices": [
-        "Only by rebooting the machine",
         "By a timer interrupt",
+        "Only by rebooting the machine",
         "By kill()",
         "It stops by itself"
       ],
@@ -182,9 +182,9 @@
       "kind": "mc",
       "prompt": "During a context switch, the OS saves the old process's kernel registers into...",
       "choices": [
-        "its process structure (e.g. struct proc)",
         "the trap table",
         "the user stack",
+        "its process structure (e.g. struct proc)",
         "a file on disk"
       ],
       "answer": "its process structure (e.g. struct proc)",
@@ -204,10 +204,10 @@
       "kind": "mc",
       "prompt": "What happens if a user-mode program tries to do I/O directly?",
       "choices": [
-        "The processor raises an exception and the OS will likely kill it",
         "The I/O happens slowly",
         "The disk ignores it",
-        "The OS reboots"
+        "The OS reboots",
+        "The processor raises an exception and the OS will likely kill it"
       ],
       "answer": "The processor raises an exception and the OS will likely kill it",
       "explanation": "Only kernel mode may issue I/O instructions.",

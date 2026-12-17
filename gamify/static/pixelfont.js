@@ -72,7 +72,7 @@ const PIXEL_FONT = (() => {
     }
   }
 
-  return { draw, width, height: GH, glyphs: G };
+  return { draw, width, height: GH };
 })();
 
 // A Phaser image whose texture is pixel-font text. setText redraws it.

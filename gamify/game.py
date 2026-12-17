@@ -1,7 +1,5 @@
-"""Server-side game logic: pick the next question, grade answers, hand out permanent rewards.
-
-The real-time fight (Brain Power, buffs, enemy hits) runs in the browser; this module only owns
-what must survive a page reload: XP, gold, level, permanent stats, and question history.
+"""Questions and the player: pick the next question, grade answers, hand out XP and gold, and
+apply gear. The fight in progress lives in gamify/battle.py.
 """
 
 import json
@@ -142,10 +140,8 @@ def shop(conn: sqlite3.Connection) -> list[dict]:
     return items
 
 
-def answer(conn: sqlite3.Connection, question_id: int, given: str, rng: random.Random = random) -> dict | None:
+def answer(conn: sqlite3.Connection, question_id: int, given: str, rng: random.Random = random) -> dict:
     q = conn.execute("SELECT * FROM question WHERE id = ?", (question_id,)).fetchone()
-    if q is None:
-        return None
     correct = is_correct(dict(q), given)
     with conn:
         turn = current_turn(conn)

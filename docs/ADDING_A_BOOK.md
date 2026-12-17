@@ -66,7 +66,8 @@ earned by question type, your level, and the gear you bought with the cheapest-f
 then builds the chapter's enemy against that knight. Longer chapters mean more answers, a
 stronger knight, and stronger enemies after them.
 
-Check a book with the simulator; most enemies should take ~8-12 correct answers at 80%:
+Check a book with the simulator; at 80% accuracy an enemy should take about 5-14 correct answers
+(bosses up to 16), the range `tools/check_book.py --sim` accepts:
 
 ```bash
 python tools/balance_sim.py <your-book>

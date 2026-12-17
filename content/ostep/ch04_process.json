@@ -5,8 +5,8 @@
       "kind": "mc",
       "prompt": "What is a process, in the OS sense?",
       "choices": [
-        "A program stored on disk",
         "A running program",
+        "A program stored on disk",
         "A CPU core",
         "A file descriptor"
       ],
@@ -111,8 +111,8 @@
       "kind": "mc",
       "prompt": "What is the first thing the OS does to turn a program into a process?",
       "choices": [
-        "Jump to main()",
         "Load its code and static data into memory",
+        "Jump to main()",
         "Open stdin, stdout and stderr",
         "Allocate the heap"
       ],
@@ -194,8 +194,8 @@
       "kind": "mc",
       "prompt": "A process's I/O finishes. Where does it go?",
       "choices": [
-        "Straight to running",
         "To ready",
+        "Straight to running",
         "To blocked",
         "It exits"
       ],

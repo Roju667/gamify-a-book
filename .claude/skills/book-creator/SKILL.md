@@ -123,7 +123,7 @@ python tools/check_book.py <book-id> --sim
 - Fix every **warn** line about counts, mix, duplicates, choice count, long typed answers or
   missing `source_ref`/explanations, then run the checker again until it's clean.
 - **sim** lines show how many correct answers each enemy takes at 80% accuracy. The target is
-  about 6-14, with bosses up to 16. If a chapter is flagged, tune `settings.enemies`
+  about 5-14, with bosses up to 16. If a chapter is flagged, tune `settings.enemies`
   (`difficulty`, `hp_factor`, `answers_to_kill`) rather than the question count, and explain the
   change to the user.
 

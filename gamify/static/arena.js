@@ -53,7 +53,7 @@ class ArenaScene extends Phaser.Scene {
     this.banner = text(W / 2, 48, "", "#f8b800").setOrigin(0.5);
     this.blockText = text(KNIGHT_X + 22, GROUND_Y - 40, "", "#f8b800").setOrigin(0, 0.5);
 
-    // Idle animation: knight breathes, chip shuffles on its pins.
+    // Idle animation: the knight breathes, enemies shuffle.
     this.time.addEvent({ delay: 420, loop: true, callback: () => {
       if (this.knightPose === "idle") this.knight.setTexture(this.knight.texture.key === "knight_idle" ? "knight_bob" : "knight_idle");
     }});
@@ -160,7 +160,7 @@ class ArenaScene extends Phaser.Scene {
       const crit = Math.random() < f.stats.crit;
       const dmg = Math.round(f.stats.atk * (crit ? 2 : 1) * 10) / 10;
       if (f.minion) return this.hitMinion(dmg, crit);
-      this.flash(this.enemy, "chip");
+      this.flash(this.enemy);
       if (this.summoning && f.enemy.hp - dmg < 1) {
         f.enemy.hp = 1; // its backup is on the way
       } else if (f.enemy.locks_left > 0 && f.enemy.hp - dmg < 1) {
@@ -230,7 +230,7 @@ class ArenaScene extends Phaser.Scene {
           if (!one) return this.popup(KNIGHT_X, KNIGHT_TOP - 6, zero, "#7c7c7c");
           const dmg = e.bit_damage * (1 - this.fight.stats.armor);
           this.fight.bp -= dmg;
-          this.flash(this.knight, null);
+          this.flash(this.knight);
           this.popup(KNIGHT_X, KNIGHT_TOP - 6, `-${Math.round(dmg * 10) / 10}`, "#e45c10");
         },
       });
@@ -240,7 +240,6 @@ class ArenaScene extends Phaser.Scene {
   finish(kind) {
     this.paused = true;
     this.finishing = true;
-    this.redraw();
     if (kind === "win") {
       this.banner.setText(`${this.fight.enemy.name} destroyed!`);
       this.tweens.add({ targets: this.enemy, angle: 90, alpha: 0, duration: 600 });
@@ -251,10 +250,10 @@ class ArenaScene extends Phaser.Scene {
       this.knightPose = "dead";
       this.knight.setTexture("knight_idle");
       this.tweens.add({ targets: this.knight, angle: -90, alpha: 0.4, duration: 500 });
-      this.redraw();
     }
+    this.redraw();
     this.time.delayedCall(1300, () => {
-      this.banner.setText(kind === "win" ? "A new chip spawns" : "...and rises again");
+      this.banner.setText(kind === "win" ? "Another one rolls in" : "...and rises again");
       if (kind === "win") {
         this.enemy.setAngle(0).setAlpha(0).setPosition(W + 40, GROUND_Y + 2);
         this.tweens.add({ targets: this.enemy, x: ENEMY_X, alpha: 1, duration: 500 });
@@ -286,11 +285,11 @@ class ArenaScene extends Phaser.Scene {
     this.tweens.add({ targets: this.enemy, x: ENEMY_X, alpha: 1, duration: 500 });
   }
 
-  // Wrong answer: the chip smacks the knight and repairs itself. The server already applied both.
+  // Wrong answer: the enemy smacks the knight and repairs itself. The server already applied both.
   smack(damage, heal) {
     if (heal > 0) this.time.delayedCall(250, () => this.popup(ENEMY_X, this.enemyMid - 22, `+${heal}`, "#58d854"));
     this.lunge(this.enemy, -1, 40);
-    this.flash(this.knight, null);
+    this.flash(this.knight);
     this.popup(KNIGHT_X, KNIGHT_TOP - 10, `-${damage} SMACK`, "#e45c10");
     this.cameras.main.shake(200, 0.01);
   }
