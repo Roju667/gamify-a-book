@@ -122,7 +122,7 @@ class ArenaScene extends Phaser.Scene {
       this.knight.setTexture("knight_slash");
       this.lunge(this.knight, 1, 8);
       const crit = Math.random() < f.stats.crit;
-      const dmg = f.stats.atk * (crit ? 2 : 1);
+      const dmg = Math.round(f.stats.atk * (crit ? 2 : 1) * 10) / 10;
       this.flash(this.enemy, "chip");
       if (f.enemy.locks_left > 0 && f.enemy.hp - dmg < 1) {
         // Locked: it cannot drop below 1 HP until enough questions are answered.

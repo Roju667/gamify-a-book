@@ -45,7 +45,7 @@ def test_picked_buffs_stack_and_change_stats(conn):
         conn.execute("UPDATE battle SET buff_offers = ?", (json.dumps(["sharpen", "heal", "shield"]),))
         s = battle.pick_buff(conn, "sharpen")
     assert s["knight"]["buffs"] == ["sharpen", "sharpen"]
-    assert s["knight"]["stats"]["atk"] == s["player"]["atk"] + 4
+    assert s["knight"]["stats"]["atk"] == s["player"]["atk"] * 2  # +50% twice
     assert s["buff_offers"] == []
 
 
@@ -96,6 +96,10 @@ def test_win_spawns_fresh_enemy_and_drops_gold(conn):
     assert s["player"]["gold"] == rules.ENEMIES["ram_chip"]["gold"]
 
 
+def test_regen_scales_with_max_bp():
+    assert rules.battle_stats({"atk": 1, "max_bp": 40}, ["regen"])["regen"] == 2
+
+
 def test_armor_is_capped():
     stats = rules.battle_stats({"atk": 1, "max_bp": 20}, ["armor"] * 10)
     assert stats["armor"] == 0.8
@@ -123,8 +127,9 @@ def test_correct_answers_count_across_knight_deaths(conn):
 
 def test_wrong_answer_repairs_enemy(conn):
     battle.state(conn)
-    battle.snapshot(conn, 20, 30, 0)
+    max_hp = rules.ENEMIES["ram_chip"]["max_hp"]
+    battle.snapshot(conn, 20, 20, 0)
     s = battle.answer(conn, "definitely wrong")
-    assert s["enemy"]["hp"] == 30 + 12  # 20% of 60
-    battle.snapshot(conn, 20, 59, 0)
-    assert battle.answer(conn, "still wrong")["enemy"]["hp"] == 60
+    assert s["enemy"]["hp"] == 20 + round(max_hp * 0.2)
+    battle.snapshot(conn, 20, max_hp - 1, 0)
+    assert battle.answer(conn, "still wrong")["enemy"]["hp"] == max_hp

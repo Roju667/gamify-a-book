@@ -25,13 +25,15 @@ def xp_to_next_level(level: int) -> int:
 
 
 # Buff cards: after a correct answer you pick 1 of 3. They stack until the knight dies.
+# Effects are percentages so a card is worth as much in chapter 8 as in chapter 4.
 # The browser applies the effect; the server only decides which cards are offered.
 BUFF_CARDS = [
-    {"id": "sharpen", "name": "Whetstone", "text": "+2 attack", "effect": {"atk": 2}},
+    {"id": "sharpen", "name": "Whetstone", "text": "+50% attack", "effect": {"atk_pct": 0.5}},
     {"id": "heal", "name": "Herbal Tonic", "text": "Restore 30% Brain Power", "effect": {"heal": 0.30}},
     {"id": "shield", "name": "Oak Shield", "text": "Block the next 3 bit bursts", "effect": {"block": 3}},
     {"id": "haste", "name": "Swift Boots", "text": "+25% attack speed", "effect": {"speed": 0.25}},
-    {"id": "regen", "name": "Monk's Focus", "text": "Regenerate 1 BP per second", "effect": {"regen": 1}},
+    {"id": "regen", "name": "Monk's Focus", "text": "Regenerate 5% Brain Power per second",
+     "effect": {"regen_pct": 0.05}},
     {"id": "crit", "name": "Eagle Eye", "text": "+15% critical hit chance", "effect": {"crit": 0.15}},
     {"id": "armor", "name": "Chain Mail", "text": "Take 20% less damage", "effect": {"armor": 0.20}},
 ]
@@ -47,15 +49,25 @@ BUFF_CARDS = [
 # Killing one drops `gold`.
 ENEMIES = {
     "ram_chip": {
-        "name": "Rogue RAM Chip",
-        "max_hp": 60,
-        "attack_every_s": 1.5,
-        "bits_per_attack": 4,
-        "one_chance": 0.5,
-        "bit_damage": 1,
-        "gold": 10,
-        "answers_to_kill": 3,
-        "wrong_heal": 0.20,
+        "name": "Rogue RAM Chip", "max_hp": 45, "attack_every_s": 1.5, "bits_per_attack": 4,
+        "one_chance": 0.5, "bit_damage": 1, "gold": 10, "answers_to_kill": 3, "wrong_heal": 0.20,
+    },
+    "cpu_core": {
+        "name": "Overclocked CPU", "max_hp": 300, "attack_every_s": 1.5, "bits_per_attack": 5,
+        "one_chance": 0.5, "bit_damage": 2, "gold": 20, "answers_to_kill": 3, "wrong_heal": 0.20,
+    },
+    "gpu_card": {
+        "name": "Rogue GPU", "max_hp": 620, "attack_every_s": 1.4, "bits_per_attack": 6,
+        "one_chance": 0.5, "bit_damage": 2, "gold": 30, "answers_to_kill": 4, "wrong_heal": 0.20,
+    },
+    "ram_chip_mk2": {
+        "name": "RAM Chip Mk II", "max_hp": 600, "attack_every_s": 1.3, "bits_per_attack": 6,
+        "one_chance": 0.55, "bit_damage": 3, "gold": 45, "answers_to_kill": 4, "wrong_heal": 0.20,
+    },
+    "ceo_synergy": {
+        "name": "CEO Chad Synergy", "max_hp": 1300, "attack_every_s": 1.3, "bits_per_attack": 8,
+        "one_chance": 0.5, "bit_damage": 3, "gold": 120, "answers_to_kill": 5, "wrong_heal": 0.20,
+        "glyphs": ["?", "$"],
     },
 }
 
@@ -65,14 +77,16 @@ KNIGHT_ATTACK_EVERY_S = 1.5
 
 def battle_stats(player: dict, buffs: list[str]) -> dict:
     """Permanent stats plus every stacked buff card, as the fight should use them."""
-    stats = {"atk": player["atk"], "speed": 0.0, "crit": 0.0, "armor": player.get("armor", 0.0), "regen": 0,
-             "block_chance": player.get("block_chance", 0.0)}
+    stats = {"atk_pct": 0.0, "regen_pct": 0.0, "speed": 0.0, "crit": 0.0,
+             "armor": player.get("armor", 0.0), "block_chance": player.get("block_chance", 0.0)}
     cards = {c["id"]: c["effect"] for c in BUFF_CARDS}
     for buff in buffs:
         for stat, value in cards[buff].items():
             if stat in stats:
                 stats[stat] += value
     stats["armor"] = min(stats["armor"], 0.8)  # never fully immune
+    stats["atk"] = round(player["atk"] * (1 + stats.pop("atk_pct")), 2)
+    stats["regen"] = round(player["max_bp"] * stats.pop("regen_pct"), 2)  # BP per second
     stats["max_bp"] = player["max_bp"]
     stats["attack_every_s"] = round(KNIGHT_ATTACK_EVERY_S / (1 + stats["speed"]), 3)
     return stats
