@@ -3,13 +3,19 @@
 import os
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
-from gamify import content, db
+from gamify import content, db, game
 
 STATIC_DIR = Path(__file__).parent / "static"
+
+
+class AnswerIn(BaseModel):
+    question_id: int
+    given: str
 
 
 def create_app(db_path: Path | str | None = None) -> FastAPI:
@@ -26,7 +32,7 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
 
     @app.get("/api/player")
     def player() -> dict:
-        return dict(conn.execute("SELECT * FROM player WHERE id = 1").fetchone())
+        return game.player(conn)
 
     @app.get("/api/chapters")
     def chapters() -> list[dict]:
@@ -36,6 +42,20 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
                GROUP BY c.id ORDER BY c.skill_id, c.number"""
         )
         return [dict(r) for r in rows]
+
+    @app.get("/api/chapters/{chapter_id}/next")
+    def next_question(chapter_id: int) -> dict:
+        q = game.next_question(conn, chapter_id)
+        if q is None:
+            raise HTTPException(404, "no questions for this chapter")
+        return q
+
+    @app.post("/api/answer")
+    def answer(body: AnswerIn) -> dict:
+        result = game.answer(conn, body.question_id, body.given)
+        if result is None:
+            raise HTTPException(404, "unknown question")
+        return result
 
     @app.get("/")
     def index() -> FileResponse:

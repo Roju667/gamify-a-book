@@ -38,8 +38,7 @@ CREATE TABLE IF NOT EXISTS player (
     level   INTEGER NOT NULL DEFAULT 1,
     xp      INTEGER NOT NULL DEFAULT 0,
     gold    INTEGER NOT NULL DEFAULT 0,
-    bp      INTEGER NOT NULL DEFAULT 20,          -- Brain Power: the knight's one health bar
-    max_bp  INTEGER NOT NULL DEFAULT 20,
+    max_bp  INTEGER NOT NULL DEFAULT 20,          -- Brain Power: the knight's one health bar
     atk     INTEGER NOT NULL DEFAULT 1
 );
 
@@ -49,6 +48,13 @@ CREATE TABLE IF NOT EXISTS answer_log (
     given        TEXT NOT NULL,
     correct      INTEGER NOT NULL CHECK (correct IN (0, 1)),
     answered_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Spaced repetition state, one row per question you have seen.
+CREATE TABLE IF NOT EXISTS question_progress (
+    question_id  INTEGER PRIMARY KEY REFERENCES question(id),
+    streak       INTEGER NOT NULL DEFAULT 0,  -- correct answers in a row
+    due_turn     INTEGER NOT NULL            -- answer_log count at which it may come back
 );
 
 INSERT OR IGNORE INTO player (id) VALUES (1);

@@ -28,3 +28,10 @@ Questions live in `content/<book>/<chapter>.json` and are loaded into SQLite at 
 and restart to update questions in place (matched on `key`). Kinds: `mc` (with `choices`), `tf`
 (`answer` is `"true"`/`"false"`), `typed` (optional `accepted` synonyms). Every question needs an
 `explanation`, shown after you answer.
+
+## Rules
+
+All balance numbers live in `gamify/rules.py`. A correct answer gives XP and gold (typed > multiple
+choice > true/false) and lets you pick 1 of 3 buff cards, which stack until the knight dies. XP
+levels are permanent (+max Brain Power, +attack). A wrong answer smacks the knight for 20% of max
+Brain Power. Missed questions come back within a few turns; ones you know rest longer each time.
