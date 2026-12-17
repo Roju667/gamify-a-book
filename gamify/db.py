@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS chapter (
 
 CREATE TABLE IF NOT EXISTS question (
     id           INTEGER PRIMARY KEY,
+    key          TEXT NOT NULL UNIQUE,  -- stable id from the content file, e.g. 'ch04-01'
     chapter_id   INTEGER NOT NULL REFERENCES chapter(id),
     kind         TEXT NOT NULL CHECK (kind IN ('mc', 'tf', 'typed')),
     prompt       TEXT NOT NULL,

@@ -28,3 +28,10 @@ def test_init_is_idempotent(tmp_path):
     create_app(path)
     client = TestClient(create_app(path))
     assert client.get("/api/player").json()["xp"] == 0
+
+
+def test_chapter_four_is_seeded(tmp_path):
+    chapters = make_client(tmp_path).get("/api/chapters").json()
+    ch4 = next(c for c in chapters if c["number"] == 4)
+    assert ch4["enemy"] == "ram_chip"
+    assert ch4["questions"] == 20

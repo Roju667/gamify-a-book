@@ -21,3 +21,10 @@ set `GAMIFY_DB=/path/to/save.db` to keep it elsewhere.
 ```bash
 pytest
 ```
+
+## Content
+
+Questions live in `content/<book>/<chapter>.json` and are loaded into SQLite at startup. Edit a file
+and restart to update questions in place (matched on `key`). Kinds: `mc` (with `choices`), `tf`
+(`answer` is `"true"`/`"false"`), `typed` (optional `accepted` synonyms). Every question needs an
+`explanation`, shown after you answer.
