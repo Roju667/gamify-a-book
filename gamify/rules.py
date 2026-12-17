@@ -102,3 +102,9 @@ def gear_cost(next_tier: int) -> int:
 
 def gear_bonus(slot: str, tier: int) -> float:
     return GEAR_SLOTS[slot]["per_tier"] * tier
+
+
+# Mastering a chapter unlocks the next. It scales with the chapter's size (n questions):
+# at least ANSWERS_PER_QUESTION * n answers in total, ACCURACY over the last WINDOW_PER_QUESTION * n
+# answers, and every question answered correctly at least once.
+MASTERY = {"answers_per_question": 5, "window_per_question": 2, "accuracy": 0.80}

@@ -19,8 +19,14 @@
 
       <nav id="tabs">
         <button type="button" data-tab="quiz" class="active">Quiz</button>
-        <button type="button" data-tab="shop">Forge <span class="label">(S)</span></button>
+        <button type="button" data-tab="shop">Forge</button>
+        <button type="button" data-tab="map">Chapters</button>
       </nav>
+
+      <div id="tab-map" hidden>
+        <p class="label">Master a chapter to unlock the next. You can go back to any open chapter.</p>
+        <div id="map"></div>
+      </div>
 
       <div id="tab-shop" hidden>
         <p class="label">Upgrades are permanent. The fight goes on while you shop.</p>

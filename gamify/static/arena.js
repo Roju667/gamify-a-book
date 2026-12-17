@@ -213,6 +213,14 @@ class ArenaScene extends Phaser.Scene {
         } }) });
   }
 
+  // A different enemy walks in (chapter switch).
+  newEnemy() {
+    if (!this.enemy) return;
+    this.tweens.killTweensOf(this.enemy);
+    this.enemy.setAngle(0).setAlpha(0).setPosition(W + 40, GROUND_Y + 2);
+    this.tweens.add({ targets: this.enemy, x: ENEMY_X, alpha: 1, duration: 500 });
+  }
+
   // Wrong answer: the chip smacks the knight and repairs itself. The server already applied both.
   smack(damage, heal) {
     if (heal > 0) this.time.delayedCall(250, () => this.popup(ENEMY_X, ENEMY_MID - 22, `+${heal}`, "#58d854"));

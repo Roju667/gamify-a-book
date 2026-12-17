@@ -31,6 +31,11 @@ panel.on("answer", async (given) => {
   }
 });
 
+panel.on("chapter", async (id) => {
+  const state = await act(() => api.chapter(id));
+  if (state) { arena.newEnemy(); panel.showTab("quiz"); }
+});
+
 panel.on("buy", (slot) => act(() => api.buy(slot), { questionChanged: false }));
 
 panel.on("pick", (cardId) => act(() => api.pickBuff(cardId), { questionChanged: true }));

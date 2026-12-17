@@ -8,7 +8,7 @@ import json
 import random
 import sqlite3
 
-from gamify import game, rules
+from gamify import game, progress, rules
 
 
 class BattleError(ValueError):
@@ -57,6 +57,7 @@ def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
     q = conn.execute("SELECT * FROM question WHERE id = ?", (row["question_id"],)).fetchone()
     return {
         "chapter_id": row["chapter_id"],
+        "chapters": progress.chapters(conn),
         "enemy": {
             "id": row["enemy"],
             **rules.ENEMIES[row["enemy"]],
@@ -191,3 +192,27 @@ def buy(conn: sqlite3.Connection, slot: str) -> dict:
         if slot == "helm":
             _update(conn, knight_bp=row["knight_bp"] + int(rules.GEAR_SLOTS["helm"]["per_tier"]))
     return state(conn)
+
+
+def switch_chapter(conn: sqlite3.Connection, chapter_id: int, rng: random.Random = random) -> dict:
+    """Fight in another unlocked chapter: its enemy spawns fresh and its questions start.
+    The knight keeps his BP and buffs."""
+    row = _ensure(conn, rng)
+    if not progress.is_unlocked(conn, chapter_id):
+        raise BattleError("that chapter is locked: master the one before it")
+    if chapter_id == row["chapter_id"]:
+        return state(conn, rng)
+    enemy = conn.execute("SELECT enemy FROM chapter WHERE id = ?", (chapter_id,)).fetchone()["enemy"]
+    q = game.next_question(conn, chapter_id, rng)
+    with conn:
+        _update(
+            conn,
+            chapter_id=chapter_id,
+            enemy=enemy,
+            enemy_hp=rules.ENEMIES[enemy]["max_hp"],
+            enemy_correct=0,
+            question_id=q["id"] if q else None,
+            buff_offers="[]",
+            last_result=None,
+        )
+    return state(conn, rng)

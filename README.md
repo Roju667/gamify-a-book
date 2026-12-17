@@ -25,6 +25,10 @@ question is still there. The chip shoots bursts of bits: a `0` does nothing, a `
 answer 3 questions correctly (its HP stops at 1), and a wrong answer repairs it by 20%. Beat a chip,
 it drops 10 gold, and a new one spawns.
 
+Chapters unlock in order. Master one to open the next: for a chapter of n questions, give at least
+5n answers, get 80% of your last 2n right, and answer every question right at least once. The
+Chapters tab shows your progress and lets you go back to any open chapter.
+
 Gold buys permanent gear in the Forge: sword (+attack), helm (+max BP), armor (less damage), shield
 (chance to block a burst), each Bronze -> Iron -> Steel -> Mithril -> Gold for 100/200/400/800
 gold. The knight's pixels take the colour of each piece's tier.

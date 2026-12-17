@@ -76,3 +76,17 @@ button .key { color: var(--gold); margin-right: 8px; }
 .item button { grid-column: 1 / -1; margin-top: 6px; text-align: center; }
 .item .maxed { grid-column: 1 / -1; color: var(--gold); font-size: 13px; margin-top: 4px; }
 .cost { color: var(--gold); }
+
+#tab-map { display: flex; flex-direction: column; gap: 8px; }
+#tab-map > p { margin: 0; }
+.chapter { border: 2px solid var(--edge); padding: 8px 10px; background: #12122a; }
+.chapter.current { border-color: var(--gold); }
+.chapter.locked { opacity: .5; }
+.chapter b { display: block; }
+.chapter .enemy { color: var(--bad); font-size: 13px; }
+.chapter .req { font-size: 12px; color: var(--dim); margin-top: 4px; display: grid; gap: 3px; }
+.chapter .req .ok { color: var(--good); }
+.meter { height: 6px; background: #000; border: 1px solid var(--edge); }
+.meter div { height: 100%; background: var(--blue); }
+.chapter button { width: 100%; text-align: center; margin-top: 6px; }
+.mastered { color: var(--gold); font-size: 12px; }

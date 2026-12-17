@@ -2,7 +2,7 @@
 
 const panel = (() => {
   const $ = (id) => document.getElementById(id);
-  let handlers = { answer: () => {}, pick: () => {}, buy: () => {} };
+  let handlers = { answer: () => {}, pick: () => {}, buy: () => {}, chapter: () => {} };
   let tab = "quiz";
   let busy = false;
   let current = null; // the state last rendered
@@ -107,10 +107,38 @@ const panel = (() => {
     }));
   }
 
+  function renderMap(chapters, currentId) {
+    const pct = (x) => `${Math.round(x * 100)}%`;
+    $("map").replaceChildren(...chapters.map((c) => {
+      const m = c.mastery;
+      const el = document.createElement("div");
+      el.className = `chapter${c.id === currentId ? " current" : ""}${c.unlocked ? "" : " locked"}`;
+      const req = (ok, text) => `<span class="${ok ? "ok" : ""}">${ok ? "&#10003;" : "&middot;"} ${text}</span>`;
+      el.innerHTML = `<b>Ch ${c.number} &middot; ${escape(c.title)}</b>
+        <span class="enemy">vs ${escape(c.enemy_name)}</span>
+        ${m.mastered ? '<span class="mastered"> &middot; MASTERED</span>' : ""}
+        ${c.unlocked ? `<div class="req">
+          <div class="meter"><div style="width:${Math.min(100, (100 * m.answers) / m.answers_needed)}%"></div></div>
+          ${req(m.answers >= m.answers_needed, `${m.answers} / ${m.answers_needed} answers`)}
+          ${req(m.accuracy >= m.accuracy_needed && m.answers >= m.accuracy_window,
+                `${pct(m.accuracy)} right in your last ${m.accuracy_window} (need ${pct(m.accuracy_needed)})`)}
+          ${req(m.questions_never_right === 0, m.questions_never_right
+                ? `${m.questions_never_right} questions never answered right` : "every question answered right")}
+        </div>` : '<div class="req">Locked: master the chapter before it.</div>'}`;
+      if (c.unlocked && c.id !== currentId) {
+        const b = button("Fight here", () => !busy && handlers.chapter(c.id));
+        b.disabled = busy;
+        el.append(b);
+      }
+      return el;
+    }));
+  }
+
   function showTab(name) {
     tab = name;
     $("tab-quiz").hidden = name !== "quiz";
     $("tab-shop").hidden = name !== "shop";
+    $("tab-map").hidden = name !== "map";
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
     if (name === "quiz" && current?.question?.kind === "typed" && !current.buff_offers.length) $("typed-input").focus();
   }
@@ -125,6 +153,7 @@ const panel = (() => {
     renderOffers(state.buff_offers);
     renderBuffs(state.knight.buffs, state.buff_catalog);
     renderShop(state.shop, state.gear_tiers);
+    renderMap(state.chapters, state.chapter_id);
   }
 
   $("typed").addEventListener("submit", (e) => {
@@ -135,6 +164,7 @@ const panel = (() => {
   document.addEventListener("keydown", (e) => {
     if (!current || e.target === $("typed-input")) return;
     if (e.key.toLowerCase() === "s") return showTab(tab === "shop" ? "quiz" : "shop");
+    if (e.key.toLowerCase() === "c") return showTab(tab === "map" ? "quiz" : "map");
     if (tab !== "quiz") return;
     const n = parseInt(e.key, 10);
     if (current.buff_offers.length) {
@@ -151,10 +181,14 @@ const panel = (() => {
   return {
     on(name, fn) { handlers[name] = fn; },
     render,
+    showTab,
     setBusy(b) {
       busy = b;
       document.querySelectorAll("#panel button").forEach((el) => (el.disabled = b));
-      if (!b && current) renderShop(current.shop, current.gear_tiers);
+      if (!b && current) {
+        renderShop(current.shop, current.gear_tiers);
+        renderMap(current.chapters, current.chapter_id);
+      }
     },
     get state() { return current; },
   };
