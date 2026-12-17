@@ -35,3 +35,26 @@ BUFF_CARDS = [
     {"id": "crit", "name": "Eagle Eye", "text": "+15% critical hit chance", "effect": {"crit": 0.15}},
     {"id": "armor", "name": "Chain Mail", "text": "Take 20% less damage", "effect": {"armor": 0.20}},
 ]
+
+
+# Enemies, one per fight. Numbers are first guesses; tune after playing.
+ENEMIES = {
+    "ram_chip": {"name": "Rogue RAM Chip", "max_hp": 60, "atk": 2, "attack_every_s": 1.2},
+}
+
+# Knight base timing, before Swift Boots.
+KNIGHT_ATTACK_EVERY_S = 1.5
+
+
+def battle_stats(player: dict, buffs: list[str]) -> dict:
+    """Permanent stats plus every stacked buff card, as the fight should use them."""
+    stats = {"atk": player["atk"], "speed": 0.0, "crit": 0.0, "armor": 0.0, "regen": 0}
+    cards = {c["id"]: c["effect"] for c in BUFF_CARDS}
+    for buff in buffs:
+        for stat, value in cards[buff].items():
+            if stat in stats:
+                stats[stat] += value
+    stats["armor"] = min(stats["armor"], 0.8)  # never fully immune
+    stats["max_bp"] = player["max_bp"]
+    stats["attack_every_s"] = round(KNIGHT_ATTACK_EVERY_S / (1 + stats["speed"]), 3)
+    return stats

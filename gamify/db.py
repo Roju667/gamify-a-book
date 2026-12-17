@@ -57,6 +57,23 @@ CREATE TABLE IF NOT EXISTS question_progress (
     due_turn     INTEGER NOT NULL            -- answer_log count at which it may come back
 );
 
+-- The fight in progress, so a reload or a closed tab loses nothing. One row: single player.
+CREATE TABLE IF NOT EXISTS battle (
+    id            INTEGER PRIMARY KEY CHECK (id = 1),
+    chapter_id    INTEGER NOT NULL REFERENCES chapter(id),
+    enemy         TEXT NOT NULL,
+    enemy_hp      INTEGER NOT NULL,
+    knight_bp     INTEGER NOT NULL,
+    block_left    INTEGER NOT NULL DEFAULT 0,      -- Oak Shield hits still to block
+    buffs         TEXT NOT NULL DEFAULT '[]',      -- JSON list of buff card ids, cleared on death
+    buff_offers   TEXT NOT NULL DEFAULT '[]',      -- JSON list of card ids waiting to be picked
+    question_id   INTEGER REFERENCES question(id), -- the question on screen; survives death
+    last_result   TEXT,                            -- JSON of the last answer, to re-show its explanation
+    deaths        INTEGER NOT NULL DEFAULT 0,
+    wins          INTEGER NOT NULL DEFAULT 0,
+    updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 INSERT OR IGNORE INTO player (id) VALUES (1);
 """
 

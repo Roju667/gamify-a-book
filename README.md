@@ -35,3 +35,6 @@ All balance numbers live in `gamify/rules.py`. A correct answer gives XP and gol
 choice > true/false) and lets you pick 1 of 3 buff cards, which stack until the knight dies. XP
 levels are permanent (+max Brain Power, +attack). A wrong answer smacks the knight for 20% of max
 Brain Power. Missed questions come back within a few turns; ones you know rest longer each time.
+
+The fight in progress is saved in the database too (BP, enemy HP, buffs, the question on screen,
+unpicked cards), so a reload or a closed tab picks up exactly where you left off.

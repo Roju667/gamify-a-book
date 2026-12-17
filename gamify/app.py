@@ -8,14 +8,30 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from gamify import content, db, game
+from gamify import battle, content, db, game
 
 STATIC_DIR = Path(__file__).parent / "static"
 
 
 class AnswerIn(BaseModel):
-    question_id: int
     given: str
+
+
+class SnapshotIn(BaseModel):
+    knight_bp: int
+    enemy_hp: int
+    block_left: int
+
+
+class BuffIn(BaseModel):
+    card_id: str
+
+
+def guarded(fn, *args):
+    try:
+        return fn(*args)
+    except battle.BattleError as e:
+        raise HTTPException(409, str(e))
 
 
 def create_app(db_path: Path | str | None = None) -> FastAPI:
@@ -43,19 +59,29 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
         )
         return [dict(r) for r in rows]
 
-    @app.get("/api/chapters/{chapter_id}/next")
-    def next_question(chapter_id: int) -> dict:
-        q = game.next_question(conn, chapter_id)
-        if q is None:
-            raise HTTPException(404, "no questions for this chapter")
-        return q
+    @app.get("/api/battle")
+    def battle_state() -> dict:
+        return guarded(battle.state, conn)
 
-    @app.post("/api/answer")
-    def answer(body: AnswerIn) -> dict:
-        result = game.answer(conn, body.question_id, body.given)
-        if result is None:
-            raise HTTPException(404, "unknown question")
-        return result
+    @app.put("/api/battle/snapshot")
+    def battle_snapshot(body: SnapshotIn) -> dict:
+        return guarded(battle.snapshot, conn, body.knight_bp, body.enemy_hp, body.block_left)
+
+    @app.post("/api/battle/answer")
+    def battle_answer(body: AnswerIn) -> dict:
+        return guarded(battle.answer, conn, body.given)
+
+    @app.post("/api/battle/buff")
+    def battle_buff(body: BuffIn) -> dict:
+        return guarded(battle.pick_buff, conn, body.card_id)
+
+    @app.post("/api/battle/death")
+    def battle_death() -> dict:
+        return guarded(battle.death, conn)
+
+    @app.post("/api/battle/win")
+    def battle_win() -> dict:
+        return guarded(battle.win, conn)
 
     @app.get("/")
     def index() -> FileResponse:

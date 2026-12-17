@@ -38,14 +38,25 @@ def test_chapter_four_is_seeded(tmp_path):
     assert ch4["questions"] == 20
 
 
-def test_answer_round_trip(tmp_path):
+def test_battle_survives_restart(tmp_path):
+    path = tmp_path / "save.db"
+    client = TestClient(create_app(path))
+    first = client.get("/api/battle").json()
+    client.put("/api/battle/snapshot", json={"knight_bp": 7, "enemy_hp": 33, "block_left": 0})
+
+    reopened = TestClient(create_app(path)).get("/api/battle").json()
+    assert reopened["knight"]["bp"] == 7
+    assert reopened["enemy"]["hp"] == 33
+    assert reopened["question"]["id"] == first["question"]["id"]
+
+
+def test_answer_then_buff_round_trip(tmp_path):
     client = make_client(tmp_path)
-    ch4 = next(c for c in client.get("/api/chapters").json() if c["number"] == 4)
-    q = client.get(f"/api/chapters/{ch4['id']}/next").json()
-    r = client.post("/api/answer", json={"question_id": q["id"], "given": "definitely wrong"}).json()
-    assert r["correct"] is False and r["damage_fraction"] == 0.2
+    s = client.post("/api/battle/answer", json={"given": "definitely wrong"}).json()
+    assert s["last_result"]["correct"] is False
+    assert s["knight"]["bp"] == 16  # 20 - 20%
 
 
-def test_unknown_question_404(tmp_path):
-    r = make_client(tmp_path).post("/api/answer", json={"question_id": 9999, "given": "x"})
-    assert r.status_code == 404
+def test_bad_buff_pick_is_409(tmp_path):
+    r = make_client(tmp_path).post("/api/battle/buff", json={"card_id": "heal"})
+    assert r.status_code == 409

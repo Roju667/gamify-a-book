@@ -1,0 +1,156 @@
+"""The fight in progress, persisted in SQLite.
+
+The browser animates the fight in real time and saves snapshots (BP, enemy HP, shield hits left).
+Everything else changes here and is stored at once: answers, buff picks, deaths and wins.
+"""
+
+import json
+import random
+import sqlite3
+
+from gamify import game, rules
+
+
+class BattleError(ValueError):
+    pass
+
+
+def _row(conn: sqlite3.Connection) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM battle WHERE id = 1").fetchone()
+
+
+def _first_chapter(conn: sqlite3.Connection) -> sqlite3.Row:
+    row = conn.execute("SELECT id, enemy FROM chapter ORDER BY skill_id, number LIMIT 1").fetchone()
+    if row is None:
+        raise BattleError("no chapters loaded")
+    return row
+
+
+def _ensure(conn: sqlite3.Connection, rng: random.Random) -> sqlite3.Row:
+    if _row(conn) is None:
+        chapter = _first_chapter(conn)
+        player = game.player(conn)
+        with conn:
+            conn.execute(
+                "INSERT INTO battle (id, chapter_id, enemy, enemy_hp, knight_bp) VALUES (1, ?, ?, ?, ?)",
+                (chapter["id"], chapter["enemy"], rules.ENEMIES[chapter["enemy"]]["max_hp"], player["max_bp"]),
+            )
+    row = _row(conn)
+    if row["question_id"] is None:
+        q = game.next_question(conn, row["chapter_id"], rng)
+        with conn:
+            conn.execute("UPDATE battle SET question_id = ? WHERE id = 1", (q["id"] if q else None,))
+        row = _row(conn)
+    return row
+
+
+def _update(conn: sqlite3.Connection, **fields) -> None:
+    cols = ", ".join(f"{k} = ?" for k in fields)
+    conn.execute(f"UPDATE battle SET {cols}, updated_at = datetime('now') WHERE id = 1", list(fields.values()))
+
+
+def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
+    row = _ensure(conn, rng)
+    player = game.player(conn)
+    buffs = json.loads(row["buffs"])
+    cards = {c["id"]: c for c in rules.BUFF_CARDS}
+    q = conn.execute("SELECT * FROM question WHERE id = ?", (row["question_id"],)).fetchone()
+    return {
+        "chapter_id": row["chapter_id"],
+        "enemy": {"id": row["enemy"], **rules.ENEMIES[row["enemy"]], "hp": row["enemy_hp"]},
+        "knight": {"bp": row["knight_bp"], "block_left": row["block_left"], "buffs": buffs,
+                   "stats": rules.battle_stats(player, buffs)},
+        "buff_offers": [cards[c] for c in json.loads(row["buff_offers"])],
+        "question": game.public_question(q) if q else None,
+        "last_result": json.loads(row["last_result"]) if row["last_result"] else None,
+        "deaths": row["deaths"],
+        "wins": row["wins"],
+        "player": player,
+    }
+
+
+def snapshot(conn: sqlite3.Connection, knight_bp: int, enemy_hp: int, block_left: int) -> dict:
+    """Save the browser's view of the fight. Values are clamped to legal ranges."""
+    row = _ensure(conn, random)
+    max_bp = game.player(conn)["max_bp"]
+    max_hp = rules.ENEMIES[row["enemy"]]["max_hp"]
+    with conn:
+        _update(
+            conn,
+            knight_bp=max(1, min(knight_bp, max_bp)),  # 0 BP is a death, reported separately
+            enemy_hp=max(1, min(enemy_hp, max_hp)),    # 0 HP is a win, reported separately
+            block_left=max(0, min(block_left, row["block_left"])),  # shields only get used up
+        )
+    return state(conn)
+
+
+def _die(conn: sqlite3.Connection) -> None:
+    """The knight gets back up at full BP, without his buffs. The question stays."""
+    _update(
+        conn,
+        knight_bp=game.player(conn)["max_bp"],
+        buffs="[]",
+        block_left=0,
+        deaths=_row(conn)["deaths"] + 1,
+    )
+
+
+def death(conn: sqlite3.Connection) -> dict:
+    _ensure(conn, random)
+    with conn:
+        _die(conn)
+    return state(conn)
+
+
+def win(conn: sqlite3.Connection) -> dict:
+    """The enemy falls. For now the same enemy comes back at full HP."""
+    row = _ensure(conn, random)
+    with conn:
+        _update(conn, enemy_hp=rules.ENEMIES[row["enemy"]]["max_hp"], wins=row["wins"] + 1)
+    return state(conn)
+
+
+def answer(conn: sqlite3.Connection, given: str, rng: random.Random = random) -> dict:
+    row = _ensure(conn, rng)
+    if row["question_id"] is None:
+        raise BattleError("no question to answer")
+    if json.loads(row["buff_offers"]):
+        raise BattleError("pick a buff card first")
+    result = game.answer(conn, row["question_id"], given, rng)
+    max_bp = result["player"]["max_bp"]
+    next_q = game.next_question(conn, row["chapter_id"], rng)
+    with conn:
+        _update(
+            conn,
+            question_id=next_q["id"] if next_q else None,
+            buff_offers=json.dumps([c["id"] for c in result["buff_offers"]]),
+            last_result=json.dumps({k: result[k] for k in
+                                    ("correct", "answer", "explanation", "source_ref", "reward", "levels_gained")}),
+        )
+        if result["correct"]:
+            if result["levels_gained"]:  # level-up raises max BP; top the knight up by the gain
+                _update(conn, knight_bp=min(max_bp, row["knight_bp"] + result["levels_gained"] * rules.LEVEL_UP_MAX_BP))
+        else:
+            bp = row["knight_bp"] - round(max_bp * result["damage_fraction"])
+            if bp <= 0:
+                _die(conn)
+            else:
+                _update(conn, knight_bp=bp)
+    return state(conn, rng)
+
+
+def pick_buff(conn: sqlite3.Connection, card_id: str) -> dict:
+    row = _ensure(conn, random)
+    if card_id not in json.loads(row["buff_offers"]):
+        raise BattleError("that card is not on offer")
+    effect = next(c["effect"] for c in rules.BUFF_CARDS if c["id"] == card_id)
+    max_bp = game.player(conn)["max_bp"]
+    with conn:
+        _update(
+            conn,
+            buffs=json.dumps(json.loads(row["buffs"]) + [card_id]),
+            buff_offers="[]",
+            knight_bp=min(max_bp, row["knight_bp"] + round(max_bp * effect.get("heal", 0))),
+            block_left=row["block_left"] + effect.get("block", 0),
+        )
+    return state(conn)
