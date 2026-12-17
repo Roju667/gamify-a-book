@@ -31,6 +31,8 @@ panel.on("answer", async (given) => {
   }
 });
 
+panel.on("buy", (slot) => act(() => api.buy(slot), { questionChanged: false }));
+
 panel.on("pick", (cardId) => act(() => api.pickBuff(cardId), { questionChanged: true }));
 
 arena.on("death", () => act(api.death, { questionChanged: false }));

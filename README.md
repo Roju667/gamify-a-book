@@ -19,11 +19,15 @@ set `GAMIFY_DB=/path/to/save.db` to keep it elsewhere.
 ## Play
 
 Fight on the left, quiz on the right. Keys: `1`-`4` pick a choice or a buff card, `T`/`F` for
-true/false, `Enter` submits a typed answer. The knight fights on his own; every correct answer
+true/false, `Enter` submits a typed answer, `S` toggles the Forge (gear shop). The knight fights on his own; every correct answer
 lets you pick a buff. If he dies he gets back up without buffs, the RAM chip repairs, and your
 question is still there. The chip shoots bursts of bits: a `0` does nothing, a `1` does 1 damage. Each chip is locked until you
 answer 3 questions correctly (its HP stops at 1), and a wrong answer repairs it by 20%. Beat a chip,
 it drops 10 gold, and a new one spawns.
+
+Gold buys permanent gear in the Forge: sword (+attack), helm (+max BP), armor (less damage), shield
+(chance to block a burst), each Bronze -> Iron -> Steel -> Mithril -> Gold for 100/200/400/800
+gold. The knight's pixels take the colour of each piece's tier.
 
 Art: sprites are palette-indexed pixel grids in `gamify/static/sprites.json`; the browser builds
 textures from them. `python tools/preview_sprites.py` renders them to a PNG sheet for review. The

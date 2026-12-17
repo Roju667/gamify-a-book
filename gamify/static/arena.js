@@ -18,14 +18,17 @@ class ArenaScene extends Phaser.Scene {
   }
 
   create() {
-    buildSprites(this, this.cache.json.get("sprites"));
+    this.spriteData = this.cache.json.get("sprites");
+    buildSprites(this, this.spriteData);
+    this.gearKey = null;
     drawBackground(this, W, H, GROUND_Y);
 
     this.knight = this.add.image(KNIGHT_X, GROUND_Y + 2, "knight_idle").setScale(SCALE);
-    this.shield = this.add.image(KNIGHT_X + 10, GROUND_Y - 12, "shield").setOrigin(0.5, 1).setScale(SCALE).setVisible(false);
+    this.shield = this.add.image(KNIGHT_X + 10, GROUND_Y - 12, "shield").setOrigin(0.5, 1).setScale(SCALE);
     this.enemy = this.add.image(ENEMY_X, GROUND_Y + 2, "chip_idle").setOrigin(0.5, 1).setScale(SCALE);
     this.knight.homeX = KNIGHT_X;
     this.enemy.homeX = ENEMY_X;
+    this.shield.homeX = this.shield.x;
     // Knight frames are wider than his body (room for the sword); shift so his body sits at KNIGHT_X.
     this.knight.setDisplayOrigin(10, this.knight.height);
     this.knightPose = "idle";
@@ -40,6 +43,7 @@ class ArenaScene extends Phaser.Scene {
     this.hpText = text(W - 8, 25, "").setOrigin(1, 0);
     this.lockText = text(W - 8, 34, "", "#f83800").setOrigin(1, 0);
     this.banner = text(W / 2, 48, "", "#f8b800").setOrigin(0.5);
+    this.blockText = text(KNIGHT_X + 22, GROUND_Y - 40, "", "#f8b800").setOrigin(0, 0.5);
 
     // Idle animation: knight breathes, chip shuffles on its pins.
     this.time.addEvent({ delay: 420, loop: true, callback: () => {
@@ -62,6 +66,7 @@ class ArenaScene extends Phaser.Scene {
   // Take the server's battle state as the truth.
   apply(state) {
     const s = state.knight.stats;
+    this.gear = { gear: state.player.gear, tiers: state.gear_tiers };
     this.fight = {
       bp: state.knight.bp,
       maxBp: s.max_bp,
@@ -143,8 +148,9 @@ class ArenaScene extends Phaser.Scene {
     this.enemyPose = "fire";
     this.enemy.setTexture("chip_fire");
     this.time.delayedCall(450, () => { this.enemyPose = "idle"; });
-    const blocked = f.blockLeft > 0;
-    if (blocked) f.blockLeft -= 1;
+    // Oak Shield charges block first; otherwise the gear shield may block the whole burst.
+    const blocked = f.blockLeft > 0 || Math.random() < f.stats.block_chance;
+    if (f.blockLeft > 0) f.blockLeft -= 1;
     for (let i = 0; i < e.bits_per_attack; i++) {
       const one = Math.random() < e.one_chance;
       const bit = new PixelText(this, ENEMY_X - 24, ENEMY_MID, one ? "1" : "0", one ? "#b8f818" : "#00a800").setOrigin(0.5);
@@ -153,7 +159,10 @@ class ArenaScene extends Phaser.Scene {
         onComplete: () => {
           bit.destroy();
           if (!this.fight || this.paused) return;
-          if (blocked) return this.popup(KNIGHT_X + 4, KNIGHT_TOP - 6, "BLOCK", "#f8b800");
+          if (blocked) {
+            if (i === 0) this.lunge(this.shield, -1, 3);
+            return this.popup(KNIGHT_X + 4, KNIGHT_TOP - 6, "BLOCK", "#f8b800");
+          }
           if (!one) return this.popup(KNIGHT_X, KNIGHT_TOP - 6, "0", "#7c7c7c");
           const dmg = e.bit_damage * (1 - this.fight.stats.armor);
           this.fight.bp -= dmg;
@@ -177,6 +186,7 @@ class ArenaScene extends Phaser.Scene {
       this.knightPose = "dead";
       this.knight.setTexture("knight_idle");
       this.tweens.add({ targets: this.knight, angle: -90, alpha: 0.4, duration: 500 });
+      this.redraw();
     }
     this.time.delayedCall(1300, () => {
       this.banner.setText(kind === "win" ? "A new chip spawns" : "...and rises again");
@@ -232,13 +242,19 @@ class ArenaScene extends Phaser.Scene {
 
   redraw() {
     const f = this.fight;
+    const gearKey = JSON.stringify(this.gear.gear);
+    if (gearKey !== this.gearKey) {
+      this.gearKey = gearKey;
+      paintGear(this, this.spriteData, this.gear.gear, this.gear.tiers);
+    }
     this.bpBar.width = 98 * Math.max(0, f.bp) / f.maxBp;
     this.bpText.setText(`BP ${Math.max(0, Math.ceil(f.bp))}/${f.maxBp}`);
     this.hpBar.width = 98 * Math.max(0, f.enemy.hp) / f.enemy.max_hp;
     this.enemyName.setText(f.enemy.name);
     this.hpText.setText(`HP ${Math.max(0, Math.ceil(f.enemy.hp))}/${f.enemy.max_hp}`);
     this.lockText.setText(f.enemy.locks_left > 0 ? `LOCK: ${f.enemy.locks_left} ANSWERS` : "");
-    this.shield.setVisible(f.blockLeft > 0 && this.knightPose !== "dead");
+    this.shield.setVisible(this.knightPose !== "dead");
+    this.blockText.setText(f.blockLeft > 0 && this.knightPose !== "dead" ? `x${f.blockLeft}` : "");
   }
 }
 

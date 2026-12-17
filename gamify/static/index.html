@@ -17,6 +17,17 @@
         <div class="tally"><span class="label">KO</span> <span id="wins">0</span> <span class="label">DEATHS</span> <span id="deaths">0</span></div>
       </header>
 
+      <nav id="tabs">
+        <button type="button" data-tab="quiz" class="active">Quiz</button>
+        <button type="button" data-tab="shop">Forge <span class="label">(S)</span></button>
+      </nav>
+
+      <div id="tab-shop" hidden>
+        <p class="label">Upgrades are permanent. The fight goes on while you shop.</p>
+        <div id="shop"></div>
+      </div>
+
+      <div id="tab-quiz">
       <div id="offers" hidden>
         <h2>Choose a blessing</h2>
         <div id="offer-cards"></div>
@@ -40,6 +51,7 @@
       <div id="buffs-box">
         <span class="label">ACTIVE BUFFS</span>
         <div id="buffs"></div>
+      </div>
       </div>
     </aside>
   </main>

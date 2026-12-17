@@ -24,6 +24,7 @@ const api = (() => {
     snapshot: (s, keepalive) => call("PUT", "/api/battle/snapshot", s, keepalive),
     answer: (given) => call("POST", "/api/battle/answer", { given }),
     pickBuff: (cardId) => call("POST", "/api/battle/buff", { card_id: cardId }),
+    buy: (slot) => call("POST", "/api/shop/buy", { slot }),
     death: () => call("POST", "/api/battle/death"),
     win: () => call("POST", "/api/battle/win"),
   };

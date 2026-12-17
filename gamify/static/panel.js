@@ -2,7 +2,8 @@
 
 const panel = (() => {
   const $ = (id) => document.getElementById(id);
-  let handlers = { answer: () => {}, pick: () => {} };
+  let handlers = { answer: () => {}, pick: () => {}, buy: () => {} };
+  let tab = "quiz";
   let busy = false;
   let current = null; // the state last rendered
 
@@ -84,6 +85,37 @@ const panel = (() => {
     }));
   }
 
+  function renderShop(items, tiers) {
+    $("shop").replaceChildren(...items.map((it) => {
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `<span class="swatch" style="background:${tiers[it.tier].light}"></span>
+        <b>${escape(it.tier_name)} ${escape(it.name)}</b>
+        <span class="now">${escape(it.effect)}</span>`;
+      if (it.next) {
+        const b = button(`Forge ${escape(it.next.tier_name)} &middot; ${escape(it.next.effect)} &middot; <span class="cost">${it.next.cost}G</span>`,
+          () => !busy && handlers.buy(it.slot));
+        b.disabled = busy || !it.next.affordable;
+        el.append(b);
+      } else {
+        const done = document.createElement("span");
+        done.className = "maxed";
+        done.textContent = "Fully forged";
+        el.append(done);
+      }
+      return el;
+    }));
+  }
+
+  function showTab(name) {
+    tab = name;
+    $("tab-quiz").hidden = name !== "quiz";
+    $("tab-shop").hidden = name !== "shop";
+    document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+    if (name === "quiz" && current?.question?.kind === "typed" && !current.buff_offers.length) $("typed-input").focus();
+  }
+  document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
   function render(state, { questionChanged = true } = {}) {
     current = state;
     renderHud(state.player, state);
@@ -92,6 +124,7 @@ const panel = (() => {
     renderFeedback(state.last_result);
     renderOffers(state.buff_offers);
     renderBuffs(state.knight.buffs, state.buff_catalog);
+    renderShop(state.shop, state.gear_tiers);
   }
 
   $("typed").addEventListener("submit", (e) => {
@@ -101,6 +134,8 @@ const panel = (() => {
 
   document.addEventListener("keydown", (e) => {
     if (!current || e.target === $("typed-input")) return;
+    if (e.key.toLowerCase() === "s") return showTab(tab === "shop" ? "quiz" : "shop");
+    if (tab !== "quiz") return;
     const n = parseInt(e.key, 10);
     if (current.buff_offers.length) {
       if (n >= 1 && n <= current.buff_offers.length) handlers.pick(current.buff_offers[n - 1].id);
@@ -119,6 +154,7 @@ const panel = (() => {
     setBusy(b) {
       busy = b;
       document.querySelectorAll("#panel button").forEach((el) => (el.disabled = b));
+      if (!b && current) renderShop(current.shop, current.gear_tiers);
     },
     get state() { return current; },
   };

@@ -61,3 +61,18 @@ button .key { color: var(--gold); margin-right: 8px; }
 
 #buffs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; min-height: 22px; }
 .buff { font-size: 12px; padding: 2px 6px; border: 1px solid var(--edge); background: #2a2a4a; }
+
+#tabs { display: flex; gap: 6px; }
+#tabs button { flex: 1; text-align: center; }
+#tabs button.active { border-color: var(--gold); color: var(--gold); }
+#tab-quiz { display: flex; flex-direction: column; gap: 12px; }
+
+#tab-shop { display: flex; flex-direction: column; gap: 8px; }
+#tab-shop > p { margin: 0; }
+.item { border: 2px solid var(--edge); padding: 8px 10px; background: #12122a; display: grid;
+        grid-template-columns: 18px 1fr; gap: 2px 10px; align-items: center; }
+.swatch { width: 18px; height: 18px; border: 2px solid #000; grid-row: span 2; }
+.item .now { font-size: 13px; color: var(--dim); }
+.item button { grid-column: 1 / -1; margin-top: 6px; text-align: center; }
+.item .maxed { grid-column: 1 / -1; color: var(--gold); font-size: 13px; margin-top: 4px; }
+.cost { color: var(--gold); }
