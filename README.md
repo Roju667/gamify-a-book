@@ -59,9 +59,11 @@ pytest
 Each book is a folder in `content/`: a `book.json` manifest (title, skill, settings, chapter list)
 and one question file per chapter, loaded into SQLite at startup (what you delete from the files is
 deleted from the save too). Enemies are generated for each
-chapter and scale to the book's shape. To add a book, copy `content/_template/` and follow
-[docs/ADDING_A_BOOK.md](docs/ADDING_A_BOOK.md), or ask Claude Code to use the `book-creator`
-skill to build one from a PDF, EPUB or web page. Check any book with
+chapter and scale to the book's shape and to the knight you bring: your one knight plays every
+book, and a book's enemies are planned from your real level the first time you fight in it.
+
+To add a book, copy `content/_template/` and follow [docs/ADDING_A_BOOK.md](docs/ADDING_A_BOOK.md),
+or ask Claude Code to use the `book-creator` skill to build one from a PDF, EPUB or web page. Check any book with
 `python tools/check_book.py <book> --sim`.
 
 ## Rules

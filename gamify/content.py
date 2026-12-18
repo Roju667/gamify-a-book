@@ -79,37 +79,36 @@ def load_book(book_dir: Path) -> dict:
 def seed_book(conn: sqlite3.Connection, book_dir: Path) -> int:
     book = load_book(Path(book_dir))
     book_id, skill = book["id"], book["skill"]
-    enemies = scaling.plan(book_id, book["chapters"], book["settings"])
+    plan = [{"number": ch["number"], "questions": [{"kind": q["kind"]} for q in ch["questions"]],
+             **{k: ch[k] for k in ("boss", "enemy") if k in ch}} for ch in book["chapters"]]
     with conn:
         conn.execute(
             "INSERT INTO skill (id, name) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name",
             (skill["id"], skill["name"]),
         )
         conn.execute(
-            """INSERT INTO book (id, title, skill_id, settings) VALUES (?, ?, ?, ?)
+            """INSERT INTO book (id, title, skill_id, settings, plan) VALUES (?, ?, ?, ?, ?)
                ON CONFLICT(id) DO UPDATE SET title = excluded.title, skill_id = excluded.skill_id,
-                                             settings = excluded.settings""",
-            (book_id, book["title"], skill["id"], json.dumps(book["settings"])),
+                                             settings = excluded.settings, plan = excluded.plan""",
+            (book_id, book["title"], skill["id"], json.dumps(book["settings"]), json.dumps(plan)),
         )
-        # Saves from before books existed: adopt this skill's chapters into the book.
-        conn.execute("UPDATE chapter SET book_id = ? WHERE book_id IS NULL AND skill_id = ?", (book_id, skill["id"]))
-        for position, (ch, enemy) in enumerate(zip(book["chapters"], enemies)):
+        # Saves from before books existed: adopt this skill's chapters into the book, which was
+        # then played with a fresh knight.
+        if conn.execute("UPDATE chapter SET book_id = ? WHERE book_id IS NULL AND skill_id = ?",
+                        (book_id, skill["id"])).rowcount:
+            conn.execute("UPDATE book SET start = ? WHERE id = ? AND start IS NULL",
+                         (json.dumps(scaling.FRESH_START), book_id))
+        for position, ch in enumerate(book["chapters"]):
             conn.execute(
                 """INSERT INTO chapter (skill_id, book_id, position, number, title, enemy)
                    VALUES (?, ?, ?, ?, ?, ?)
                    ON CONFLICT(book_id, number) DO UPDATE SET
-                       skill_id = excluded.skill_id, position = excluded.position,
-                       title = excluded.title, enemy = excluded.enemy""",
-                (skill["id"], book_id, position, ch["number"], ch["title"], enemy["id"]),
+                       skill_id = excluded.skill_id, position = excluded.position, title = excluded.title""",
+                (skill["id"], book_id, position, ch["number"], ch["title"], ""),  # plan_enemies sets enemy
             )
             chapter_id = conn.execute(
                 "SELECT id FROM chapter WHERE book_id = ? AND number = ?", (book_id, ch["number"])
             ).fetchone()[0]
-            conn.execute(
-                "INSERT INTO enemy (id, chapter_id, spec) VALUES (?, ?, ?) "
-                "ON CONFLICT(id) DO UPDATE SET chapter_id = excluded.chapter_id, spec = excluded.spec",
-                (enemy["id"], chapter_id, json.dumps(enemy)),
-            )
             for q in ch["questions"]:
                 key = f"{book_id}/{q['key']}"
                 # Saves from before books existed used bare keys: rename to keep the history.
@@ -136,7 +135,24 @@ def seed_book(conn: sqlite3.Connection, book_dir: Path) -> int:
                 )
         _prune_book(conn, book_id, {f"{book_id}/{q['key']}" for ch in book["chapters"] for q in ch["questions"]},
                     {ch["number"] for ch in book["chapters"]})
+        plan_enemies(conn, book_id)
     return sum(len(ch["questions"]) for ch in book["chapters"])
+
+
+def plan_enemies(conn: sqlite3.Connection, book_id: str) -> None:
+    """(Re)generate a book's enemies for the knight stored as its start (a fresh one until you
+    first fight in it). Call inside a transaction."""
+    book = conn.execute("SELECT settings, plan, start FROM book WHERE id = ?", (book_id,)).fetchone()
+    chapters = json.loads(book["plan"])
+    start = json.loads(book["start"]) if book["start"] else None
+    for ch, enemy in zip(chapters, scaling.plan(book_id, chapters, json.loads(book["settings"]), start)):
+        chapter_id = conn.execute(
+            "SELECT id FROM chapter WHERE book_id = ? AND number = ?", (book_id, ch["number"])).fetchone()[0]
+        conn.execute("UPDATE chapter SET enemy = ? WHERE id = ?", (enemy["id"], chapter_id))
+        conn.execute(
+            "INSERT INTO enemy (id, chapter_id, spec) VALUES (?, ?, ?) "
+            "ON CONFLICT(id) DO UPDATE SET chapter_id = excluded.chapter_id, spec = excluded.spec",
+            (enemy["id"], chapter_id, json.dumps(enemy)))
 
 
 def _remove_questions(conn: sqlite3.Connection, ids: list[int]) -> None:

@@ -1,9 +1,10 @@
 """SQLite storage: one local file holds the question bank and your progress."""
 
+import json
 import sqlite3
 from pathlib import Path
 
-from gamify import rules
+from gamify import rules, scaling
 
 DEFAULT_DB_PATH = Path("gamify.db")
 
@@ -17,7 +18,10 @@ CREATE TABLE IF NOT EXISTS book (
     id        TEXT PRIMARY KEY,          -- folder name under content/, e.g. 'ostep'
     title     TEXT NOT NULL,
     skill_id  TEXT NOT NULL REFERENCES skill(id),
-    settings  TEXT NOT NULL DEFAULT '{}' -- JSON: rules.DEFAULT_BOOK_SETTINGS merged with book.json
+    settings  TEXT NOT NULL DEFAULT '{}', -- JSON: rules.DEFAULT_BOOK_SETTINGS merged with book.json
+    plan      TEXT,                       -- JSON: the chapters as scaling.plan takes them
+    start     TEXT                        -- JSON: the knight its enemies are planned for, set when
+                                          -- you first fight in the book (NULL: a fresh knight)
 );
 
 CREATE TABLE IF NOT EXISTS chapter (
@@ -143,6 +147,19 @@ def _v2_question_kind_unchecked(conn: sqlite3.Connection) -> None:
     conn.execute("ALTER TABLE question_new RENAME TO question")
 
 
+def _v3_book_start(conn: sqlite3.Connection) -> None:
+    """Books remember the knight their enemies are planned for. A book already played in was
+    planned for a fresh knight: keep it that way, so its enemies don't change under you."""
+    for column in ("plan", "start"):
+        if column not in _columns(conn, "book"):
+            conn.execute(f"ALTER TABLE book ADD COLUMN {column} TEXT")
+    conn.execute(
+        """UPDATE book SET start = ? WHERE start IS NULL AND EXISTS (
+               SELECT 1 FROM answer_log a JOIN question q ON q.id = a.question_id
+               JOIN chapter c ON c.id = q.chapter_id WHERE c.book_id = book.id)""",
+        (json.dumps(scaling.FRESH_START),))
+
+
 def _table_sql(table: str) -> str:
     start = SCHEMA.index(f"CREATE TABLE IF NOT EXISTS {table} (")
     return SCHEMA[start:SCHEMA.index(");", start) + 1]
@@ -151,7 +168,7 @@ def _table_sql(table: str) -> str:
 # MIGRATIONS[i] upgrades a save at schema version i (PRAGMA user_version) to i + 1. SCHEMA is the
 # latest shape: a new save gets it whole and skips every migration. To change the schema, edit
 # SCHEMA and append a migration that brings an old save to the same shape.
-MIGRATIONS = [_v1_added_columns, _v2_question_kind_unchecked]
+MIGRATIONS = [_v1_added_columns, _v2_question_kind_unchecked, _v3_book_start]
 
 
 def connect(path: Path | str = DEFAULT_DB_PATH) -> sqlite3.Connection:
