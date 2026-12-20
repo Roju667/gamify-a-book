@@ -178,10 +178,17 @@ const panel = (() => {
       submit(e.key.toLowerCase() === "t" ? "true" : "false");
   });
 
+  // A failed action (a rule the server refused, or no server) shows here until the next success.
+  function showError(message) {
+    $("error").hidden = !message;
+    $("error").textContent = message ? `Couldn't do that: ${message}` : "";
+  }
+
   return {
     on(name, fn) { handlers[name] = fn; },
     render,
     showTab,
+    showError,
     setBusy(b) {
       busy = b;
       document.querySelectorAll("#panel button").forEach((el) => (el.disabled = b));
