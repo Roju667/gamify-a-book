@@ -81,3 +81,27 @@ def test_bosses_summon_the_latest_regular_enemies():
     boss = specs[-1]
     assert [m["name"] for m in boss["summons"]["minions"]] == ["Rogue GPU", "Rogue RAM Chip Mk II"]
     assert all(m["max_hp"] < boss["max_hp"] for m in boss["summons"]["minions"])
+
+
+VETERAN = {"level": 9, "xp": 120, "gold": 350, "gear": {"sword": 2, "helm": 3, "armor": 1, "shield": 2}}
+
+
+@pytest.mark.parametrize("shape", ["12 short chapters", "6 long chapters"])
+def test_a_book_planned_for_a_veteran_stays_balanced(shape):
+    """A second book planned from the knight you bring takes as many answers as a first one."""
+    for enemy in scaling.plan("fake", *fake_book(*SHAPES[shape]), start=VETERAN):
+        r = simulate.summary(enemy, enemy["arrival"], 0.8, fights=40)
+        assert r["win_rate"] >= 0.9, enemy["name"]
+        assert 6 <= r["correct"] <= (16 if enemy["boss"] else 14), (enemy["name"], r)
+
+
+def test_veteran_start_makes_stronger_enemies_and_spends_gold():
+    fresh = scaling.plan("f", *fake_book(3, 20))
+    veteran = scaling.plan("f", *fake_book(3, 20), start=VETERAN)
+    assert veteran[0]["arrival"]["level"] == 9
+    assert veteran[0]["arrival"]["gear"]["armor"] > 1  # the 350 gold went on the cheapest upgrades
+    assert all(v["max_hp"] > f["max_hp"] for v, f in zip(veteran, fresh))
+
+
+def test_fresh_start_is_the_default():
+    assert scaling.plan("f", *fake_book(3, 20)) == scaling.plan("f", *fake_book(3, 20), start=scaling.FRESH_START)

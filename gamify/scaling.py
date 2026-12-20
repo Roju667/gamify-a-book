@@ -2,7 +2,9 @@
 
 The idea: predict the knight a player will have on reaching each chapter (they mastered every
 chapter before it at the mastery accuracy, levelled up, and spent their gold on gear), then
-build the enemy against that knight. More questions per chapter -> more answers to master it ->
+build the enemy against that knight. The prediction starts from the knight the player brings
+into the book: a fresh one by default, the real one once they first fight there (the knight is
+shared by every book, so a second book must not be planned for a beginner). More questions per chapter -> more answers to master it ->
 a stronger knight -> stronger enemies. tools/balance_sim.py checks the result by simulation.
 """
 
@@ -10,25 +12,39 @@ from gamify import rules
 
 ROMAN = ["", " Mk II", " Mk III", " Mk IV", " Mk V", " Mk VI", " Mk VII", " Mk VIII"]
 
+# Roughly one kill per this many correct answers while mastering a chapter (checked with
+# tools/balance_sim.py); it estimates the gold enemies drop.
+CORRECT_PER_KILL = 9
 
-def level_for(xp: float) -> int:
-    level = 1
+
+# The knight a new save starts with: what a book is planned for until the player brings theirs.
+FRESH_START = {"level": 1, "xp": 0, "gold": 0, "gear": {slot: 0 for slot in rules.GEAR_SLOTS}}
+
+
+def start_from(player: dict) -> dict:
+    """The planning start for a real knight (game.player)."""
+    return {"level": player["level"], "xp": player["xp"], "gold": player["gold"], "gear": dict(player["gear"])}
+
+
+def level_up(level: int, xp: float) -> tuple[int, float]:
+    """Apply level-ups to XP earned into `level`. Returns the new level and the XP into it."""
     while xp >= rules.xp_to_next_level(level):
         xp -= rules.xp_to_next_level(level)
         level += 1
-    return level
+    return level, xp
 
 
-def buy_gear(gold: float) -> dict[str, int]:
-    """Spend gold the way a player would: always the cheapest next upgrade."""
-    tiers = {slot: 0 for slot in rules.GEAR_SLOTS}
+def buy_gear(gold: float, tiers: dict[str, int]) -> tuple[float, dict[str, int]]:
+    """Spend gold the way a player would: always the cheapest next upgrade. Returns the gold left
+    and the new tiers."""
+    tiers = dict(tiers)
     while True:
         options = [(rules.gear_cost(t + 1), slot) for slot, t in tiers.items() if t + 1 < len(rules.GEAR_TIERS)]
         if not options:
-            return tiers
+            return gold, tiers
         cost, slot = min(options, key=lambda o: (o[0], list(rules.GEAR_SLOTS).index(o[1])))
         if cost > gold:
-            return tiers
+            return gold, tiers
         gold -= cost
         tiers[slot] += 1
 
@@ -36,8 +52,8 @@ def buy_gear(gold: float) -> dict[str, int]:
 def knight(level: int, gear: dict[str, int]) -> dict:
     return {
         "level": level,
-        "atk": 1 + (level - 1) * rules.LEVEL_UP_ATK + int(rules.gear_bonus("sword", gear["sword"])),
-        "max_bp": 20 + (level - 1) * rules.LEVEL_UP_MAX_BP + int(rules.gear_bonus("helm", gear["helm"])),
+        "atk": rules.START_ATK + (level - 1) * rules.LEVEL_UP_ATK + int(rules.gear_bonus("sword", gear["sword"])),
+        "max_bp": rules.START_MAX_BP + (level - 1) * rules.LEVEL_UP_MAX_BP + int(rules.gear_bonus("helm", gear["helm"])),
         "armor": rules.gear_bonus("armor", gear["armor"]),
         "block_chance": rules.gear_bonus("shield", gear["shield"]),
         "gear": gear,
@@ -50,17 +66,21 @@ def boss_flags(chapters: list[dict], every: int) -> list[bool]:
     return [every > 0 and (i + 1) % every == 0 for i in range(len(chapters))]
 
 
-def plan(book_id: str, chapters: list[dict], settings: dict) -> list[dict]:
+def plan(book_id: str, chapters: list[dict], settings: dict, start: dict | None = None) -> list[dict]:
     """One enemy spec per chapter, in order. chapters: dicts with "number", "questions" (each
-    with a "kind"), and optional "boss" and "enemy" (overrides merged into the spec)."""
+    with a "kind"), and optional "boss" and "enemy" (overrides merged into the spec). start: the
+    knight entering the book (level, xp, gold, gear), FRESH_START if None."""
     es, mastery = settings["enemies"], settings["mastery"]
     acc = mastery["accuracy"]
     bosses = boss_flags(chapters, es["boss_every"])
     lock_lo, lock_hi = es["answers_to_kill"]
-    xp = gold = 0.0
+    start = start or FRESH_START
+    level, xp, gold, gear = start["level"], float(start["xp"]), float(start["gold"]), start["gear"]
     specs, regular_index, boss_index = [], 0, 0
     for i, ch in enumerate(chapters):
-        player = knight(level_for(xp), buy_gear(gold))
+        level, xp = level_up(level, xp)
+        gold, gear = buy_gear(gold, gear)
+        player = knight(level, gear)
         boss = bosses[i]
         spec = _enemy(i, len(chapters), player, boss, es, lock_lo, lock_hi)
         if boss:
@@ -86,7 +106,7 @@ def plan(book_id: str, chapters: list[dict], settings: dict) -> list[dict]:
         per_q = [rules.REWARDS[q["kind"]] for q in ch["questions"]]
         xp += correct * sum(r["xp"] for r in per_q) / len(per_q)
         gold += correct * sum(r["gold"] for r in per_q) / len(per_q)
-        gold += correct / 9 * spec["gold"]  # roughly one kill per ~9 correct answers
+        gold += correct / CORRECT_PER_KILL * spec["gold"]
     return specs
 
 

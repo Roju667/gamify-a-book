@@ -66,7 +66,14 @@ earned by question type, your level, and the gear you bought with the cheapest-f
 then builds the chapter's enemy against that knight. Longer chapters mean more answers, a
 stronger knight, and stronger enemies after them.
 
-Check a book with the simulator; most enemies should take ~8-12 correct answers at 80%:
+One knight plays every book. The prediction starts from the knight you bring into the book: the
+first time you fight in a book, its enemies are re-planned from your real level, XP, gold and
+gear, and the book remembers that starting knight. Later level-ups don't re-plan it (the book
+already expects them), so a second book is as hard for a veteran as the first was for a beginner.
+The tools below plan for a fresh knight.
+
+Check a book with the simulator; at 80% accuracy an enemy should take about 5-14 correct answers
+(bosses up to 16), the range `tools/check_book.py --sim` accepts:
 
 ```bash
 python tools/balance_sim.py <your-book>
@@ -87,6 +94,10 @@ an `answer` and an `explanation`; `source_ref` (a section) is optional but helps
 
 Keep keys stable: your progress per question is tied to them. Editing a question's text keeps
 its history; changing its key starts it fresh.
+
+The save mirrors `content/` at every start: a question, chapter or whole book that is gone from
+the files is deleted from the save, with its answer history. Renaming a book's folder (or its
+`id`) counts as removing it and adding a new one.
 
 ## Drafting a chapter with an AI assistant
 

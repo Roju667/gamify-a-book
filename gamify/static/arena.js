@@ -53,7 +53,7 @@ class ArenaScene extends Phaser.Scene {
     this.banner = text(W / 2, 48, "", "#f8b800").setOrigin(0.5);
     this.blockText = text(KNIGHT_X + 22, GROUND_Y - 40, "", "#f8b800").setOrigin(0, 0.5);
 
-    // Idle animation: knight breathes, chip shuffles on its pins.
+    // Idle animation: the knight breathes, enemies shuffle.
     this.time.addEvent({ delay: 420, loop: true, callback: () => {
       if (this.knightPose === "idle") this.knight.setTexture(this.knight.texture.key === "knight_idle" ? "knight_bob" : "knight_idle");
     }});
@@ -135,9 +135,7 @@ class ArenaScene extends Phaser.Scene {
     }
 
     // A boss calls a minion when its HP first drops to each summon threshold.
-    const plan = f.enemy.summons;
-    if (plan && !f.minion && !this.summoning && f.enemy.summons_done < plan.at.length
-        && f.enemy.hp <= plan.at[f.enemy.summons_done] * f.enemy.max_hp) {
+    if (!this.summoning && fight.summonDue(f.enemy, f.enemy.hp, f.enemy.summons_done, !!f.minion)) {
       this.summoning = true;
       this.banner.setText(`${f.enemy.name} calls for backup!`);
       this.time.delayedCall(1500, () => this.banner.text.endsWith("backup!") && this.banner.setText(""));
@@ -157,22 +155,20 @@ class ArenaScene extends Phaser.Scene {
       if (this.knightPose !== "attack") return;
       this.knight.setTexture("knight_slash");
       this.lunge(this.knight, 1, 8);
-      const crit = Math.random() < f.stats.crit;
-      const dmg = Math.round(f.stats.atk * (crit ? 2 : 1) * 10) / 10;
+      const { dmg, crit } = fight.swing(f.stats, Math.random);
       if (f.minion) return this.hitMinion(dmg, crit);
-      this.flash(this.enemy, "chip");
-      if (this.summoning && f.enemy.hp - dmg < 1) {
-        f.enemy.hp = 1; // its backup is on the way
-      } else if (f.enemy.locks_left > 0 && f.enemy.hp - dmg < 1) {
-        // Locked: it cannot drop below 1 HP until enough questions are answered.
-        f.enemy.hp = 1;
+      this.flash(this.enemy);
+      // Held at 1 HP while locked, or while a boss's backup is on the way.
+      const hold = this.summoning || f.enemy.locks_left > 0;
+      const held = hold && f.enemy.hp - dmg < 1;
+      f.enemy.hp = fight.hit(f.enemy.hp, dmg, hold);
+      if (held && !this.summoning) {
         this.popup(ENEMY_X, this.enemyMid - 22, "LOCKED", "#f83800");
         if (!this.banner.text) {
           this.banner.setText("Answer to break its lock!");
           this.time.delayedCall(1500, () => this.banner.text === "Answer to break its lock!" && this.banner.setText(""));
         }
-      } else {
-        f.enemy.hp -= dmg;
+      } else if (!held) {
         this.popup(ENEMY_X, this.enemyMid - 22, crit ? `${dmg}!` : `${dmg}`, crit ? "#f8b800" : "#fcfcfc");
       }
       this.endAttackPose();
@@ -209,38 +205,37 @@ class ArenaScene extends Phaser.Scene {
     onFire();
     sprite.setTexture(`${textureId}_fire`);
     this.time.delayedCall(450, () => { onDone(); sprite.setTexture(`${textureId}_idle`); });
-    // Oak Shield charges block first; otherwise the gear shield may block the whole burst.
-    const blocked = f.blockLeft > 0 || Math.random() < f.stats.block_chance;
-    if (f.blockLeft > 0) f.blockLeft -= 1;
+    const out = fight.burst(e, f.stats, f.blockLeft, Math.random);
+    f.blockLeft = out.blockLeft;
+    // A blocked burst still flies, for show.
+    const ones = out.ones || Array.from({ length: e.bits_per_attack }, () => Math.random() < e.one_chance);
     const [zero, oneGlyph] = e.glyphs || ["0", "1"];
     const startX = sprite.x - (sprite.width * scale) / 2 + 4;
     const startY = GROUND_Y - (sprite.height * scale) / 2;
-    for (let i = 0; i < e.bits_per_attack; i++) {
-      const one = Math.random() < e.one_chance;
+    ones.forEach((one, i) => {
       const bit = new PixelText(this, startX, startY, one ? oneGlyph : zero, one ? "#b8f818" : "#00a800").setOrigin(0.5);
       this.tweens.add({
         targets: bit, x: KNIGHT_X + 10, y: GROUND_Y - 26 + (i % 2 ? -4 : 4), duration: 380, delay: i * 110,
         onComplete: () => {
           bit.destroy();
           if (!this.fight || this.paused) return;
-          if (blocked) {
+          if (out.blocked) {
             if (i === 0) this.lunge(this.shield, -1, 3);
             return this.popup(KNIGHT_X + 4, KNIGHT_TOP - 6, "BLOCK", "#f8b800");
           }
           if (!one) return this.popup(KNIGHT_X, KNIGHT_TOP - 6, zero, "#7c7c7c");
-          const dmg = e.bit_damage * (1 - this.fight.stats.armor);
+          const dmg = out.damagePerOne;
           this.fight.bp -= dmg;
-          this.flash(this.knight, null);
+          this.flash(this.knight);
           this.popup(KNIGHT_X, KNIGHT_TOP - 6, `-${Math.round(dmg * 10) / 10}`, "#e45c10");
         },
       });
-    }
+    });
   }
 
   finish(kind) {
     this.paused = true;
     this.finishing = true;
-    this.redraw();
     if (kind === "win") {
       this.banner.setText(`${this.fight.enemy.name} destroyed!`);
       this.tweens.add({ targets: this.enemy, angle: 90, alpha: 0, duration: 600 });
@@ -251,10 +246,10 @@ class ArenaScene extends Phaser.Scene {
       this.knightPose = "dead";
       this.knight.setTexture("knight_idle");
       this.tweens.add({ targets: this.knight, angle: -90, alpha: 0.4, duration: 500 });
-      this.redraw();
     }
+    this.redraw();
     this.time.delayedCall(1300, () => {
-      this.banner.setText(kind === "win" ? "A new chip spawns" : "...and rises again");
+      this.banner.setText(kind === "win" ? "Another one rolls in" : "...and rises again");
       if (kind === "win") {
         this.enemy.setAngle(0).setAlpha(0).setPosition(W + 40, GROUND_Y + 2);
         this.tweens.add({ targets: this.enemy, x: ENEMY_X, alpha: 1, duration: 500 });
@@ -286,11 +281,11 @@ class ArenaScene extends Phaser.Scene {
     this.tweens.add({ targets: this.enemy, x: ENEMY_X, alpha: 1, duration: 500 });
   }
 
-  // Wrong answer: the chip smacks the knight and repairs itself. The server already applied both.
+  // Wrong answer: the enemy smacks the knight and repairs itself. The server already applied both.
   smack(damage, heal) {
     if (heal > 0) this.time.delayedCall(250, () => this.popup(ENEMY_X, this.enemyMid - 22, `+${heal}`, "#58d854"));
     this.lunge(this.enemy, -1, 40);
-    this.flash(this.knight, null);
+    this.flash(this.knight);
     this.popup(KNIGHT_X, KNIGHT_TOP - 10, `-${damage} SMACK`, "#e45c10");
     this.cameras.main.shake(200, 0.01);
   }

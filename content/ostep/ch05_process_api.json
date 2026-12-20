@@ -108,8 +108,8 @@
       "prompt": "Why does UNIX separate fork() and exec() into two calls?",
       "choices": [
         "It is faster than one call",
-        "The shell can run code between them, e.g. to set up redirection",
         "exec() needs a fresh PID",
+        "The shell can run code between them, e.g. to set up redirection",
         "Historical accident with no benefit"
       ],
       "answer": "The shell can run code between them, e.g. to set up redirection",
@@ -121,10 +121,10 @@
       "kind": "mc",
       "prompt": "For `wc p3.c > out.txt`, what does the shell's child do before exec()?",
       "choices": [
-        "Closes standard output and opens out.txt",
         "Pipes wc into a file process",
         "Asks the kernel to buffer output",
-        "Runs wc twice"
+        "Runs wc twice",
+        "Closes standard output and opens out.txt"
       ],
       "answer": "Closes standard output and opens out.txt",
       "explanation": "UNIX gives the lowest free file descriptor to open(), so out.txt becomes the new standard output.",
@@ -147,8 +147,8 @@
       "kind": "mc",
       "prompt": "Which system call sends a signal to a process?",
       "choices": [
-        "signal()",
         "kill()",
+        "signal()",
         "wait()",
         "exec()"
       ],
@@ -199,9 +199,9 @@
       "kind": "mc",
       "prompt": "Which call returns the calling process's own ID?",
       "choices": [
-        "getpid()",
         "fork()",
         "whoami()",
+        "getpid()",
         "pidof()"
       ],
       "answer": "getpid()",

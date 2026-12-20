@@ -10,7 +10,9 @@ REWARDS = {
 # A wrong answer smacks the knight for this fraction of max Brain Power.
 WRONG_ANSWER_DAMAGE = 0.20
 
-# Permanent gains per level.
+# The knight at level 1 with Bronze gear, and his permanent gains per level.
+START_MAX_BP = 20
+START_ATK = 1
 LEVEL_UP_MAX_BP = 5
 LEVEL_UP_ATK = 1
 
@@ -26,7 +28,7 @@ def xp_to_next_level(level: int) -> int:
 
 # Buff cards: after a correct answer you pick 1 of 3. They stack until the knight dies.
 # Effects are percentages so a card is worth as much in chapter 8 as in chapter 4.
-# The browser applies the effect; the server only decides which cards are offered.
+# heal and block apply once when picked (battle.pick_buff); the rest feed battle_stats.
 BUFF_CARDS = [
     {"id": "sharpen", "name": "Whetstone", "text": "+50% attack", "effect": {"atk_pct": 0.5}},
     {"id": "heal", "name": "Herbal Tonic", "text": "Restore 30% Brain Power", "effect": {"heal": 0.30}},
@@ -48,8 +50,9 @@ BUFF_CARDS = [
 ENEMY_MODELS = {"chip": "Rogue RAM Chip", "cpu": "Overclocked CPU", "gpu": "Rogue GPU"}
 BOSS_NAMES = ["CEO Chad Synergy", "CTO Brock Pivot", "CFO Tiffany Runway", "Chief Hype Officer Blaze Moonshot"]
 
-# Knight base timing, before Swift Boots.
+# Knight base timing, before Swift Boots, and what a critical hit multiplies.
 KNIGHT_ATTACK_EVERY_S = 1.5
+CRIT_MULTIPLIER = 2
 
 
 def battle_stats(player: dict, buffs: list[str]) -> dict:
@@ -66,6 +69,7 @@ def battle_stats(player: dict, buffs: list[str]) -> dict:
     stats["regen"] = round(player["max_bp"] * stats.pop("regen_pct"), 2)  # BP per second
     stats["max_bp"] = player["max_bp"]
     stats["attack_every_s"] = round(KNIGHT_ATTACK_EVERY_S / (1 + stats["speed"]), 3)
+    stats["crit_multiplier"] = CRIT_MULTIPLIER
     return stats
 
 

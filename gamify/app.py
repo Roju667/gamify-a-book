@@ -74,7 +74,8 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
 
     @app.put("/api/battle/snapshot")
     def battle_snapshot(body: SnapshotIn) -> dict:
-        return guarded(battle.snapshot, conn, body.knight_bp, body.enemy_hp, body.block_left, body.minion_hp)
+        guarded(battle.snapshot, conn, body.knight_bp, body.enemy_hp, body.block_left, body.minion_hp)
+        return {"ok": True}
 
     @app.post("/api/battle/answer")
     def battle_answer(body: AnswerIn) -> dict:

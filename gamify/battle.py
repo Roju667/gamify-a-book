@@ -8,7 +8,7 @@ import json
 import random
 import sqlite3
 
-from gamify import game, progress, rules
+from gamify import content, game, progress, rules, scaling
 
 
 class BattleError(ValueError):
@@ -30,8 +30,24 @@ def _enemy(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     return game.enemy(conn, row["enemy"])
 
 
+def _enter_book(conn: sqlite3.Connection, chapter_id: int) -> bool:
+    """The first fight in a book plans its enemies for the knight you bring. The knight is shared
+    by every book, so a second book must not be planned for a beginner. Later level-ups don't
+    re-plan it: the book already expects them. Returns whether the enemies changed."""
+    row = conn.execute(
+        "SELECT b.id, b.start FROM chapter c JOIN book b ON b.id = c.book_id WHERE c.id = ?", (chapter_id,)).fetchone()
+    if row is None or row["start"] is not None:
+        return False
+    with conn:
+        conn.execute("UPDATE book SET start = ? WHERE id = ?",
+                     (json.dumps(scaling.start_from(game.player(conn))), row["id"]))
+        content.plan_enemies(conn, row["id"])
+    return True
+
+
 def _ensure(conn: sqlite3.Connection, rng: random.Random) -> sqlite3.Row:
     if _row(conn) is None:
+        _enter_book(conn, _first_chapter(conn)["id"])
         chapter = _first_chapter(conn)
         player = game.player(conn)
         with conn:
@@ -40,6 +56,11 @@ def _ensure(conn: sqlite3.Connection, rng: random.Random) -> sqlite3.Row:
                 (chapter["id"], chapter["enemy"], game.enemy(conn, chapter["enemy"])["max_hp"], player["max_bp"]),
             )
     row = _row(conn)
+    if _enter_book(conn, row["chapter_id"]):  # a fight saved before its book was entered: fresh enemy
+        enemy_id = conn.execute("SELECT enemy FROM chapter WHERE id = ?", (row["chapter_id"],)).fetchone()[0]
+        with conn:
+            _update(conn, enemy=enemy_id, enemy_hp=game.enemy(conn, enemy_id)["max_hp"])
+        row = _row(conn)
     chapter_enemy = conn.execute("SELECT enemy FROM chapter WHERE id = ?", (row["chapter_id"],)).fetchone()
     if chapter_enemy and chapter_enemy[0] != row["enemy"]:
         # The book's enemies were regenerated (or this save predates generated enemies): fight the
@@ -92,8 +113,9 @@ def state(conn: sqlite3.Connection, rng: random.Random = random) -> dict:
 
 
 def snapshot(conn: sqlite3.Connection, knight_bp: int, enemy_hp: int, block_left: int,
-             minion_hp: int | None = None) -> dict:
-    """Save the browser's view of the fight. Values are clamped to legal ranges."""
+             minion_hp: int | None = None) -> None:
+    """Save the browser's view of the fight. Values are clamped to legal ranges. Sent every few
+    seconds, so it returns nothing: building the full state each time is the costly part."""
     row = _ensure(conn, random)
     if row["minion"] and minion_hp is not None:
         with conn:
@@ -107,7 +129,6 @@ def snapshot(conn: sqlite3.Connection, knight_bp: int, enemy_hp: int, block_left
             enemy_hp=max(1, min(enemy_hp, max_hp)),    # 0 HP is a win, reported separately
             block_left=max(0, min(block_left, row["block_left"])),  # shields only get used up
         )
-    return state(conn)
 
 
 def _die(conn: sqlite3.Connection) -> None:
@@ -224,6 +245,7 @@ def switch_chapter(conn: sqlite3.Connection, chapter_id: int, rng: random.Random
         raise BattleError("that chapter is locked: master the one before it")
     if chapter_id == row["chapter_id"]:
         return state(conn, rng)
+    _enter_book(conn, chapter_id)
     enemy = conn.execute("SELECT enemy FROM chapter WHERE id = ?", (chapter_id,)).fetchone()["enemy"]
     q = game.next_question(conn, chapter_id, rng)
     with conn:

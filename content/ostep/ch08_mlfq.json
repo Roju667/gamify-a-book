@@ -19,8 +19,8 @@
       "kind": "mc",
       "prompt": "MLFQ Rule 2: if Priority(A) = Priority(B)...",
       "choices": [
-        "A and B run in round robin",
         "A runs",
+        "A and B run in round robin",
         "The older job runs",
         "The shorter job runs"
       ],
@@ -33,9 +33,9 @@
       "kind": "mc",
       "prompt": "MLFQ Rule 3: when a job enters the system, it is placed...",
       "choices": [
-        "at the highest priority",
         "at the lowest priority",
         "at a random priority",
+        "at the highest priority",
         "in the middle"
       ],
       "answer": "at the highest priority",
@@ -63,10 +63,10 @@
       "kind": "mc",
       "prompt": "How does MLFQ learn about a job?",
       "choices": [
-        "By observing how it runs (its history)",
         "By asking the user",
         "From the program's file size",
-        "From the compiler"
+        "From the compiler",
+        "By observing how it runs (its history)"
       ],
       "answer": "By observing how it runs (its history)",
       "explanation": "Jobs that hold the CPU drop in priority; ones that often give it up stay high.",
@@ -91,8 +91,8 @@
       "kind": "mc",
       "prompt": "A long CPU-bound job in MLFQ eventually...",
       "choices": [
-        "sinks to the lowest-priority queue",
         "stays at the top",
+        "sinks to the lowest-priority queue",
         "is killed",
         "moves to a separate CPU"
       ],
@@ -136,9 +136,9 @@
       "kind": "mc",
       "prompt": "How can a sneaky program game the old MLFQ rules?",
       "choices": [
-        "Do an I/O just before its time slice ends",
         "Run as root",
         "Use more memory",
+        "Do an I/O just before its time slice ends",
         "Start many threads"
       ],
       "answer": "Do an I/O just before its time slice ends",
@@ -150,10 +150,10 @@
       "kind": "mc",
       "prompt": "What fixes the gaming problem?",
       "choices": [
-        "Count a job's total time at a level; once its allotment is used, demote it",
         "Ban I/O",
         "Boost more often",
-        "Use smaller queues"
+        "Use smaller queues",
+        "Count a job's total time at a level; once its allotment is used, demote it"
       ],
       "answer": "Count a job's total time at a level; once its allotment is used, demote it",
       "explanation": "Better accounting: giving up the CPU early no longer resets the clock.",
@@ -201,8 +201,8 @@
       "kind": "mc",
       "prompt": "How is the Solaris time-sharing (TS) class of MLFQ configured?",
       "choices": [
-        "With a table that an administrator can change",
         "With hard-coded constants",
+        "With a table that an administrator can change",
         "By machine learning",
         "By the BIOS"
       ],
@@ -215,9 +215,9 @@
       "kind": "mc",
       "prompt": "Besides preventing starvation, the priority boost helps a job that...",
       "choices": [
-        "becomes interactive after a CPU-bound phase",
         "finishes early",
         "uses little memory",
+        "becomes interactive after a CPU-bound phase",
         "does no I/O"
       ],
       "answer": "becomes interactive after a CPU-bound phase",

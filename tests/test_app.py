@@ -50,7 +50,7 @@ def test_battle_survives_restart(tmp_path):
     assert reopened["question"]["id"] == first["question"]["id"]
 
 
-def test_answer_then_buff_round_trip(tmp_path):
+def test_wrong_answer_costs_bp(tmp_path):
     client = make_client(tmp_path)
     s = client.post("/api/battle/answer", json={"given": "definitely wrong"}).json()
     assert s["last_result"]["correct"] is False

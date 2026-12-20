@@ -79,7 +79,8 @@ def test_wrong_answer_at_low_bp_kills(conn):
 
 def test_snapshot_is_clamped(conn):
     battle.state(conn)
-    s = battle.snapshot(conn, 999, -5, 10)
+    battle.snapshot(conn, 999, -5, 10)
+    s = battle.state(conn)
     assert s["knight"]["bp"] == 20 and s["enemy"]["hp"] == 1 and s["knight"]["block_left"] == 0
 
 
