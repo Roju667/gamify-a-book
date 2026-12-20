@@ -70,7 +70,8 @@ One knight plays every book. The prediction starts from the knight you bring int
 first time you fight in a book, its enemies are re-planned from your real level, XP, gold and
 gear, and the book remembers that starting knight. Later level-ups don't re-plan it (the book
 already expects them), so a second book is as hard for a veteran as the first was for a beginner.
-The tools below plan for a fresh knight.
+The tools below plan for a fresh knight; to check a book as played after others, add
+`--after`: `python tools/check_book.py my-book --sim --after ostep`.
 
 Check a book with the simulator; at 80% accuracy an enemy should take about 5-14 correct answers
 (bosses up to 16), the range `tools/check_book.py --sim` accepts:

@@ -70,6 +70,15 @@ def plan(book_id: str, chapters: list[dict], settings: dict, start: dict | None 
     """One enemy spec per chapter, in order. chapters: dicts with "number", "questions" (each
     with a "kind"), and optional "boss" and "enemy" (overrides merged into the spec). start: the
     knight entering the book (level, xp, gold, gear), FRESH_START if None."""
+    return _plan(book_id, chapters, settings, start)[0]
+
+
+def finish(book_id: str, chapters: list[dict], settings: dict, start: dict | None = None) -> dict:
+    """The knight predicted after mastering the whole book, as a start for the next one."""
+    return _plan(book_id, chapters, settings, start)[1]
+
+
+def _plan(book_id: str, chapters: list[dict], settings: dict, start: dict | None) -> tuple[list[dict], dict]:
     es, mastery = settings["enemies"], settings["mastery"]
     acc = mastery["accuracy"]
     bosses = boss_flags(chapters, es["boss_every"])
@@ -107,7 +116,8 @@ def plan(book_id: str, chapters: list[dict], settings: dict, start: dict | None 
         xp += correct * sum(r["xp"] for r in per_q) / len(per_q)
         gold += correct * sum(r["gold"] for r in per_q) / len(per_q)
         gold += correct / CORRECT_PER_KILL * spec["gold"]
-    return specs
+    level, xp = level_up(level, xp)
+    return specs, {"level": level, "xp": round(xp), "gold": round(gold), "gear": gear}
 
 
 def _enemy(i, n, player, boss, es, lock_lo, lock_hi) -> dict:
