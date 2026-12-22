@@ -10,10 +10,10 @@ const api = (() => {
       headers: body ? { "Content-Type": "application/json" } : {},
       body: body ? JSON.stringify(body) : undefined,
     }).then(async (r) => {
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.detail || r.statusText);
+      const data = await r.json().catch(() => ({}));  // a crash or a proxy may answer in plain text
+      if (!r.ok) throw new Error(data.detail || r.statusText || `HTTP ${r.status}`);
       return data;
-    });
+    }, () => { throw new Error("the game server isn't answering"); });
     const p = queue.then(run, run);
     queue = p.catch(() => {});
     return p;

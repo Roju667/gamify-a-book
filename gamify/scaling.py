@@ -93,15 +93,16 @@ def _plan(book_id: str, chapters: list[dict], settings: dict, start: dict | None
         boss = bosses[i]
         spec = _enemy(i, len(chapters), player, boss, es, lock_lo, lock_hi)
         if boss:
-            spec.update(model="ceo", variant=boss_index, name=rules.BOSS_NAMES[boss_index % len(rules.BOSS_NAMES)],
-                        glyphs=["?", "$"])
+            names = es["boss_names"] or rules.BOSS_NAMES
+            spec.update(model="ceo", variant=boss_index, name=names[boss_index % len(names)], glyphs=["?", "$"])
             boss_index += 1
         else:
             models = es["models"]
             model = models[regular_index % len(models)]
             mark = regular_index // len(models)
+            name = es["names"].get(model, rules.ENEMY_MODELS[model])
             spec.update(model=model, variant=mark,
-                        name=rules.ENEMY_MODELS[model] + (ROMAN[mark] if mark < len(ROMAN) else f" Mk {mark + 1}"))
+                        name=name + (ROMAN[mark] if mark < len(ROMAN) else f" Mk {mark + 1}"))
             regular_index += 1
         spec.update(id=f"{book_id}-{ch['number']}", boss=boss, arrival=player)
         if boss:

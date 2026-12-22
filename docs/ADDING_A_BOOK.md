@@ -47,6 +47,8 @@ The first chapter of every book is open; each later one opens when the one befor
 | `mastery.window_per_question` | 2 | ...with `accuracy` over your last 2n answers... |
 | `mastery.accuracy` | 0.8 | ...and every question answered right at least once. |
 | `enemies.models` | chip, cpu, gpu | Enemy models in rotation; each full rotation returns as Mk II, Mk III... |
+| `enemies.names` | {} | Rename models to fit the book, e.g. `{"chip": "Rogue Neuron", "gpu": "Plague Cell"}`. The art stays. |
+| `enemies.boss_names` | [] | Boss names, rotated (empty: the AI-CEO names in `gamify/rules.py`). |
 | `enemies.boss_every` | 5 | Every 5th chapter is a boss, unless some chapter sets `"boss"` (then only those are). |
 | `enemies.difficulty` | 1.0 | Multiplies enemy HP. |
 | `enemies.seconds_to_ko` | 15 | An unbuffed knight that answers nothing survives about this long. |
