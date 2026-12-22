@@ -105,3 +105,9 @@ def test_veteran_start_makes_stronger_enemies_and_spends_gold():
 
 def test_fresh_start_is_the_default():
     assert scaling.plan("f", *fake_book(3, 20)) == scaling.plan("f", *fake_book(3, 20), start=scaling.FRESH_START)
+
+
+def test_a_book_can_rename_its_enemies():
+    chapters, settings = fake_book(5, 10, enemies={"names": {"chip": "Rogue Neuron"}, "boss_names": ["The Tumor"]})
+    names = [e["name"] for e in scaling.plan("bio", chapters, settings)]
+    assert names == ["Rogue Neuron", "Overclocked CPU", "Rogue GPU", "Rogue Neuron Mk II", "The Tumor"]
