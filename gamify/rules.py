@@ -111,6 +111,10 @@ DEFAULT_BOOK_SETTINGS = {
     # reaching each chapter (levels and gear earned by mastering the chapters before it).
     "enemies": {
         "models": ["chip", "cpu", "gpu"],  # rotated; each full rotation comes back as Mk II, Mk III...
+        # Rename the enemies to fit the book (the art stays): {"chip": "Rogue Neuron"} for any of
+        # ENEMY_MODELS, and boss names, rotated. Empty: the names above.
+        "names": {},
+        "boss_names": [],
         "boss_every": 5,                   # every 5th chapter is a boss, unless chapters set "boss"
         "difficulty": 1.0,                 # multiplies enemy HP
         "seconds_to_ko": 15,               # an unbuffed knight with no answers survives about this long

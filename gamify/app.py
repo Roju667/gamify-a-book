@@ -1,6 +1,11 @@
-"""FastAPI app: serves the game page and a small JSON API backed by SQLite."""
+"""FastAPI app: serves the game page and a small JSON API backed by SQLite.
+
+FastAPI runs these endpoints on a pool of threads, and they share one SQLite connection, so each
+request holds a lock while it reads, checks and writes: two tabs can't both spend the same gold.
+"""
 
 import os
+import threading
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -36,13 +41,6 @@ class ChapterIn(BaseModel):
     chapter_id: int
 
 
-def guarded(fn, *args):
-    try:
-        return fn(*args)
-    except battle.BattleError as e:
-        raise HTTPException(409, str(e))
-
-
 def create_app(db_path: Path | str | None = None) -> FastAPI:
     conn = db.connect(db_path or os.environ.get("GAMIFY_DB", db.DEFAULT_DB_PATH))
     db.init_db(conn)
@@ -50,6 +48,15 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
 
     app = FastAPI(title="gamify-a-book")
     app.state.conn = conn
+    lock = threading.Lock()
+
+    def guarded(fn, *args):
+        """Run one request's game logic alone; a broken rule is a 409."""
+        with lock:
+            try:
+                return fn(*args)
+            except battle.BattleError as e:
+                raise HTTPException(409, str(e))
 
     @app.get("/api/health")
     def health() -> dict:
@@ -57,16 +64,16 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
 
     @app.get("/api/player")
     def player() -> dict:
-        return game.player(conn)
+        return guarded(game.player, conn)
 
     @app.get("/api/chapters")
     def chapters() -> list[dict]:
-        rows = conn.execute(
-            """SELECT c.id, c.book_id, c.skill_id, c.number, c.title, c.enemy, COUNT(q.id) AS questions
-               FROM chapter c LEFT JOIN question q ON q.chapter_id = c.id
-               GROUP BY c.id ORDER BY c.book_id, c.position, c.number"""
-        )
-        return [dict(r) for r in rows]
+        def rows(conn):
+            return [dict(r) for r in conn.execute(
+                """SELECT c.id, c.book_id, c.skill_id, c.number, c.title, c.enemy, COUNT(q.id) AS questions
+                   FROM chapter c LEFT JOIN question q ON q.chapter_id = c.id
+                   GROUP BY c.id ORDER BY c.book_id, c.position, c.number""")]
+        return guarded(rows, conn)
 
     @app.get("/api/battle")
     def battle_state() -> dict:

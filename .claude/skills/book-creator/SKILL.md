@@ -126,6 +126,8 @@ python tools/check_book.py <book-id> --sim
   about 5-14, with bosses up to 16. If a chapter is flagged, tune `settings.enemies`
   (`difficulty`, `hp_factor`, `answers_to_kill`) rather than the question count, and explain the
   change to the user.
+- If other books exist, also run `python tools/check_book.py <book-id> --sim --after <other-book>`:
+  one knight plays every book, so the new book may be played by a stronger knight.
 
 Also run `python -m pytest -q`. The suite loads every book in `content/`.
 

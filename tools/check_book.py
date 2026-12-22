@@ -1,10 +1,14 @@
 """Check a book folder before playing it: hard errors, quality warnings and enemy balance.
 
-    python tools/check_book.py <book_id or path> [--sim]
+    python tools/check_book.py <book_id or path> [--sim] [--after <book> ...]
 
 Errors (exit 1) are what the game would refuse to load. Warnings are things that make a worse
 quiz: wrong counts, a lopsided mix of kinds, guessable answer positions, long typed answers,
 duplicates. --sim also simulates each chapter's enemy at 80% accuracy.
+
+Enemies are planned for the knight you bring into a book. By default that is a fresh knight;
+--after plans for the knight predicted after mastering the given books first, in order (the
+knight is shared by every book).
 """
 
 import argparse
@@ -59,7 +63,16 @@ def chapter_warnings(ch: dict, per_chapter: int) -> list[str]:
     return warn
 
 
-def check(book_dir: Path, sim: bool = False, out=print) -> tuple[list[str], list[str]]:
+def start_after(book_dirs: list[Path]) -> dict | None:
+    """The knight predicted after mastering these books in order (None: a fresh knight)."""
+    start = None
+    for d in book_dirs:
+        book = content.load_book(d)
+        start = scaling.finish(book["id"], book["chapters"], book["settings"], start)
+    return start
+
+
+def check(book_dir: Path, sim: bool = False, out=print, start: dict | None = None) -> tuple[list[str], list[str]]:
     try:
         book = content.load_book(book_dir)
     except (content.ContentError, OSError, ValueError, KeyError) as e:
@@ -69,7 +82,9 @@ def check(book_dir: Path, sim: bool = False, out=print) -> tuple[list[str], list
     warnings = []
     out(f"== {book['title']} ({book['id']}): {len(book['chapters'])} chapters, "
         f"{sum(len(c['questions']) for c in book['chapters'])} questions ==")
-    enemies = scaling.plan(book["id"], book["chapters"], book["settings"])
+    if start:
+        out(f"Planned for a knight arriving at level {start['level']} with {start['gold']} gold, gear {start['gear']}")
+    enemies = scaling.plan(book["id"], book["chapters"], book["settings"], start)
     for ch, enemy in zip(book["chapters"], enemies):
         kinds = Counter(q["kind"] for q in ch["questions"])
         out(f"Ch {ch['number']:>3} {ch['title'][:34]:<34} {len(ch['questions']):>3} q "
@@ -92,14 +107,19 @@ def check(book_dir: Path, sim: bool = False, out=print) -> tuple[list[str], list
     return [], warnings
 
 
+def book_path(name: str) -> Path:
+    path = Path(name)
+    return path if path.is_dir() else content.CONTENT_DIR / name
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("book")
     parser.add_argument("--sim", action="store_true")
+    parser.add_argument("--after", nargs="+", default=[], metavar="BOOK",
+                        help="plan for the knight predicted after mastering these books first")
     args = parser.parse_args(argv)
-    path = Path(args.book)
-    book_dir = path if path.is_dir() else content.CONTENT_DIR / args.book
-    errors, _ = check(book_dir, args.sim)
+    errors, _ = check(book_path(args.book), args.sim, start=start_after([book_path(b) for b in args.after]))
     sys.exit(1 if errors else 0)
 
 

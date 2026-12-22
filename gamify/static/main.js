@@ -15,9 +15,11 @@ async function act(request, opts) {
     if (snap) await api.snapshot(snap);   // store the live numbers before the action uses them
     const state = await request();
     show(state, opts);
+    panel.showError(null);
     return state;
   } catch (e) {
     console.error(e);
+    panel.showError(e.message);
   } finally {
     panel.setBusy(false);
   }

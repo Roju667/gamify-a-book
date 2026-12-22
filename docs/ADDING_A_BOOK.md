@@ -47,6 +47,8 @@ The first chapter of every book is open; each later one opens when the one befor
 | `mastery.window_per_question` | 2 | ...with `accuracy` over your last 2n answers... |
 | `mastery.accuracy` | 0.8 | ...and every question answered right at least once. |
 | `enemies.models` | chip, cpu, gpu | Enemy models in rotation; each full rotation returns as Mk II, Mk III... |
+| `enemies.names` | {} | Rename models to fit the book, e.g. `{"chip": "Rogue Neuron", "gpu": "Plague Cell"}`. The art stays. |
+| `enemies.boss_names` | [] | Boss names, rotated (empty: the AI-CEO names in `gamify/rules.py`). |
 | `enemies.boss_every` | 5 | Every 5th chapter is a boss, unless some chapter sets `"boss"` (then only those are). |
 | `enemies.difficulty` | 1.0 | Multiplies enemy HP. |
 | `enemies.seconds_to_ko` | 15 | An unbuffed knight that answers nothing survives about this long. |
@@ -70,7 +72,8 @@ One knight plays every book. The prediction starts from the knight you bring int
 first time you fight in a book, its enemies are re-planned from your real level, XP, gold and
 gear, and the book remembers that starting knight. Later level-ups don't re-plan it (the book
 already expects them), so a second book is as hard for a veteran as the first was for a beginner.
-The tools below plan for a fresh knight.
+The tools below plan for a fresh knight; to check a book as played after others, add
+`--after`: `python tools/check_book.py my-book --sim --after ostep`.
 
 Check a book with the simulator; at 80% accuracy an enemy should take about 5-14 correct answers
 (bosses up to 16), the range `tools/check_book.py --sim` accepts:

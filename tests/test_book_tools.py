@@ -4,6 +4,7 @@ import zipfile
 from pathlib import Path
 
 from conftest import make_book
+from gamify import content, scaling
 
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
 
@@ -101,3 +102,20 @@ def test_check_passes_a_clean_balanced_book(tmp_path):
     folder = make_book(tmp_path, [(1, qs), (2, [dict(q, key="2" + q["key"]) for q in qs])])
     errors, warnings = check_book.check(folder, sim=True, out=lambda *_: None)
     assert (errors, warnings) == ([], [])
+
+
+def test_check_after_plans_for_the_knight_from_the_books_before():
+    ostep = content.CONTENT_DIR / "ostep"
+    lines = []
+    errors, _ = check_book.check(ostep, out=lines.append, start=check_book.start_after([ostep]))
+    assert errors == []
+    assert any(line.startswith("Planned for a knight arriving at level") for line in lines)
+
+
+def test_finishing_a_book_predicts_a_stronger_knight():
+    book = content.load_book(content.CONTENT_DIR / "ostep")
+    once = scaling.finish(book["id"], book["chapters"], book["settings"])
+    twice = scaling.finish(book["id"], book["chapters"], book["settings"], once)
+    assert 1 < once["level"] < twice["level"]
+    assert sum(once["gear"].values()) <= sum(twice["gear"].values())
+    assert scaling.plan(book["id"], book["chapters"], book["settings"], once)[0]["arrival"]["level"] == once["level"]

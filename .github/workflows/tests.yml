@@ -1,0 +1,29 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4  # tests/test_fight_parity.py runs gamify/static/fight.js
+        with:
+          node-version: 22
+      - run: pip install -e '.[dev]'
+      - run: pytest -q
+      - name: Check every book
+        run: |
+          for book in content/*/; do
+            case "$(basename "$book")" in _*) continue ;; esac
+            python tools/check_book.py "$book" --sim
+          done
