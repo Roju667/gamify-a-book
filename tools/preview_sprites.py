@@ -37,7 +37,8 @@ def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("sprites-preview.png")
     scale = int(sys.argv[2]) if len(sys.argv) > 2 else 6
     data = json.loads(SPRITES.read_text())
-    imgs = [render(rows, data["palette"]) for rows in data["sprites"].values()]
+    imgs = [render(rows, data["hero"]["palette"]) for rows in data["hero"]["sprites"].values()]
+    imgs += [render(rows, data["palette"]) for rows in data["sprites"].values()]
     imgs += [render(*variant_rows(data, m, v)) for v in data["variants"] for m in ("chip", "cpu", "gpu")]
     imgs += [render(*variant_rows(data, "ceo", v)) for v in data["boss_variants"]]
     pad = 4

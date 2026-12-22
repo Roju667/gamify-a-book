@@ -2,7 +2,7 @@
 
 const W = 256, H = 224, GROUND_Y = 176;
 const KNIGHT_X = 60, ENEMY_X = 176, MINION_X = 124, SCALE = 2, MINION_SCALE = 1.5;
-const KNIGHT_TOP = GROUND_Y - 24 * SCALE;
+const KNIGHT_TOP = GROUND_Y - 50; // the hero is drawn at native resolution, about 50 pixels tall
 
 class ArenaScene extends Phaser.Scene {
   constructor() {
@@ -24,8 +24,9 @@ class ArenaScene extends Phaser.Scene {
     this.gearKey = null;
     drawBackground(this, W, H, GROUND_Y);
 
-    this.knight = this.add.image(KNIGHT_X, GROUND_Y + 2, "knight_idle").setScale(SCALE);
-    this.shield = this.add.image(KNIGHT_X + 10, GROUND_Y - 12, "shield").setOrigin(0.5, 1).setScale(SCALE);
+    // The shield hangs on his far arm, behind the body.
+    this.shield = this.add.image(KNIGHT_X - 10, GROUND_Y - 11, "shield").setOrigin(0.5, 1);
+    this.knight = this.add.image(KNIGHT_X, GROUND_Y + 2, "knight_idle");
     this.enemyId = null;
     this.enemy = this.add.image(ENEMY_X, GROUND_Y + 2, "chip_idle").setOrigin(0.5, 1).setScale(SCALE);
     this.knight.homeX = KNIGHT_X;
@@ -37,8 +38,8 @@ class ArenaScene extends Phaser.Scene {
     this.minionBarBg = this.add.rectangle(MINION_X - 20, 0, 40, 4, 0x000000).setOrigin(0).setVisible(false);
     this.minionBar = this.add.rectangle(MINION_X - 19, 0, 38, 2, 0xe45c10).setOrigin(0).setVisible(false);
     this.shield.homeX = this.shield.x;
-    // Knight frames are wider than his body (room for the sword); shift so his body sits at KNIGHT_X.
-    this.knight.setDisplayOrigin(10, this.knight.height);
+    // Knight frames are wider than his body (room for the cape and sword); his neck sits at KNIGHT_X.
+    this.knight.setDisplayOrigin(17, this.knight.height);
     this.knightPose = "idle";
 
     const text = (x, y, s, color = "#f0f0dc") => new PixelText(this, x, y, s, color).setOrigin(0);
@@ -155,6 +156,7 @@ class ArenaScene extends Phaser.Scene {
       if (this.knightPose !== "attack") return;
       this.knight.setTexture("knight_slash");
       this.lunge(this.knight, 1, 8);
+      this.lunge(this.shield, 1, 8);
       const { dmg, crit } = fight.swing(f.stats, Math.random);
       if (f.minion) return this.hitMinion(dmg, crit);
       this.flash(this.enemy);

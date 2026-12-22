@@ -1,14 +1,7 @@
 // Turn the palette-indexed pixel grids in sprites.json into Phaser textures. For every sprite we
 // also make a white "_flash" copy for hit flashes; the knight gets a "bob" frame for idling.
-// Gear tiers recolour the knight: each slot owns some palette letters.
-
-const GEAR_LETTERS = {
-  helm: { W: "hi", h: "light", H: "dark" },
-  armor: { m: "light", M: "dark" },
-  sword: { s: "hi", S: "light" },
-  shield: { o: "light", O: "dark" },
-};
-const KNIGHT_SPRITES = ["knight_idle", "knight_bob", "knight_windup", "knight_slash", "shield"];
+// The hero (drawn by tools/draw_hero.py) has his own palette. Each gear slot owns a 5-tone ramp
+// of letters (outline, deep, dark, light, hi) that is recoloured by the slot's tier.
 
 function paintTexture(scene, key, rows, colorOf) {
   const h = rows.length, w = Math.max(...rows.map((r) => r.length));
@@ -23,9 +16,10 @@ function paintTexture(scene, key, rows, colorOf) {
   tex.refresh();
 }
 
-function allSprites(data) {
-  const bob = (rows) => [".".repeat(rows[0].length), ...rows.slice(0, 16), ...rows.slice(17)];
-  return { ...data.sprites, knight_bob: bob(data.sprites.knight_idle) };
+function heroSprites(hero) {
+  const idle = hero.sprites.knight_idle, at = hero.bob_row;
+  const bob = [".".repeat(idle[0].length), ...idle.slice(0, at), ...idle.slice(at + 1)];
+  return { ...hero.sprites, knight_bob: bob };
 }
 
 // Enemies are generated per chapter: a model (chip, cpu, gpu, ceo) in a variant style (Mk II
@@ -33,10 +27,14 @@ function allSprites(data) {
 const ENEMY_FRAMES = ["idle", "step", "fire"];
 
 function buildSprites(scene, data) {
-  for (const [name, rows] of Object.entries(allSprites(data))) {
-    paintTexture(scene, name, rows, (ch) => data.palette[ch]);
-    paintTexture(scene, `${name}_flash`, rows, () => "#fcfcfc");
-  }
+  const paintAll = (sprites, palette) => {
+    for (const [name, rows] of Object.entries(sprites)) {
+      paintTexture(scene, name, rows, (ch) => palette[ch]);
+      paintTexture(scene, `${name}_flash`, rows, () => "#fcfcfc");
+    }
+  };
+  paintAll(data.sprites, data.palette);
+  paintAll(heroSprites(data.hero), data.hero.palette);
 }
 
 function enemyStyle(data, enemy) {
@@ -61,13 +59,22 @@ function ensureEnemyTextures(scene, data, enemy) {
   }
 }
 
+function mix(a, b, t) {
+  const ch = (c, i) => parseInt(c.slice(i, i + 2), 16);
+  return "#" + [1, 3, 5].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, "0")).join("");
+}
+
+// outline, deep, dark, light, hi; tools/draw_hero.py tier_ramp() makes the same for Bronze.
+function tierRamp(tier) {
+  return [mix(tier.dark, "#000000", 0.62), mix(tier.dark, "#000000", 0.3), tier.dark, tier.light, tier.hi];
+}
+
 // Repaint the knight and his shield in the colours of his gear tiers.
 function paintGear(scene, data, gear, tiers) {
-  const palette = { ...data.palette };
-  for (const [slot, letters] of Object.entries(GEAR_LETTERS)) {
-    const tier = tiers[gear[slot] || 0];
-    for (const [letter, shade] of Object.entries(letters)) palette[letter] = tier[shade];
+  const palette = { ...data.hero.palette };
+  for (const [slot, letters] of Object.entries(data.hero.gear_ramps)) {
+    const ramp = tierRamp(tiers[gear[slot] || 0]);
+    [...letters].forEach((letter, i) => (palette[letter] = ramp[i]));
   }
-  const sprites = allSprites(data);
-  KNIGHT_SPRITES.forEach((name) => paintTexture(scene, name, sprites[name], (ch) => palette[ch]));
+  for (const [name, rows] of Object.entries(heroSprites(data.hero))) paintTexture(scene, name, rows, (ch) => palette[ch]);
 }
