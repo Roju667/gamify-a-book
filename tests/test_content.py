@@ -118,3 +118,9 @@ def test_seed_dir_deletes_books_whose_folder_is_gone(conn, tmp_path):
     content.seed_dir(conn, tmp_path)
     assert [r[0] for r in conn.execute("SELECT id FROM book")] == ["keep"]
     assert conn.execute("SELECT COUNT(*) FROM question").fetchone()[0] == 2
+
+
+@pytest.mark.parametrize("enemies", [{"models": ["dragon"]}, {"models": []}, {"names": {"dragon": "Smaug"}}])
+def test_unknown_enemy_models_are_rejected(conn, tmp_path, enemies):
+    with pytest.raises(content.ContentError):
+        content.seed_book(conn, make_book(tmp_path, [(1, tf_questions("a", 2))], settings={"enemies": enemies}))

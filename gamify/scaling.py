@@ -70,6 +70,15 @@ def plan(book_id: str, chapters: list[dict], settings: dict, start: dict | None 
     """One enemy spec per chapter, in order. chapters: dicts with "number", "questions" (each
     with a "kind"), and optional "boss" and "enemy" (overrides merged into the spec). start: the
     knight entering the book (level, xp, gold, gear), FRESH_START if None."""
+    return _plan(book_id, chapters, settings, start)[0]
+
+
+def finish(book_id: str, chapters: list[dict], settings: dict, start: dict | None = None) -> dict:
+    """The knight predicted after mastering the whole book, as a start for the next one."""
+    return _plan(book_id, chapters, settings, start)[1]
+
+
+def _plan(book_id: str, chapters: list[dict], settings: dict, start: dict | None) -> tuple[list[dict], dict]:
     es, mastery = settings["enemies"], settings["mastery"]
     acc = mastery["accuracy"]
     bosses = boss_flags(chapters, es["boss_every"])
@@ -84,15 +93,16 @@ def plan(book_id: str, chapters: list[dict], settings: dict, start: dict | None 
         boss = bosses[i]
         spec = _enemy(i, len(chapters), player, boss, es, lock_lo, lock_hi)
         if boss:
-            spec.update(model="ceo", variant=boss_index, name=rules.BOSS_NAMES[boss_index % len(rules.BOSS_NAMES)],
-                        glyphs=["?", "$"])
+            names = es["boss_names"] or rules.BOSS_NAMES
+            spec.update(model="ceo", variant=boss_index, name=names[boss_index % len(names)], glyphs=["?", "$"])
             boss_index += 1
         else:
             models = es["models"]
             model = models[regular_index % len(models)]
             mark = regular_index // len(models)
+            name = es["names"].get(model, rules.ENEMY_MODELS[model])
             spec.update(model=model, variant=mark,
-                        name=rules.ENEMY_MODELS[model] + (ROMAN[mark] if mark < len(ROMAN) else f" Mk {mark + 1}"))
+                        name=name + (ROMAN[mark] if mark < len(ROMAN) else f" Mk {mark + 1}"))
             regular_index += 1
         spec.update(id=f"{book_id}-{ch['number']}", boss=boss, arrival=player)
         if boss:
@@ -107,7 +117,8 @@ def plan(book_id: str, chapters: list[dict], settings: dict, start: dict | None 
         xp += correct * sum(r["xp"] for r in per_q) / len(per_q)
         gold += correct * sum(r["gold"] for r in per_q) / len(per_q)
         gold += correct / CORRECT_PER_KILL * spec["gold"]
-    return specs
+    level, xp = level_up(level, xp)
+    return specs, {"level": level, "xp": round(xp), "gold": round(gold), "gear": gear}
 
 
 def _enemy(i, n, player, boss, es, lock_lo, lock_hi) -> dict:

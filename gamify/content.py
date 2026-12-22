@@ -73,6 +73,11 @@ def load_book(book_dir: Path) -> dict:
         ch["questions"] = questions
     manifest["id"] = book_id
     manifest["settings"] = rules.book_settings(manifest.get("settings"))
+    es = manifest["settings"]["enemies"]
+    unknown = sorted((set(es["models"]) | set(es["names"])) - set(rules.ENEMY_MODELS))
+    if unknown or not es["models"]:
+        raise ContentError(f"{book_id}: enemy models must be some of {sorted(rules.ENEMY_MODELS)}, "
+                           f"not {unknown or 'none'}")
     return manifest
 
 
